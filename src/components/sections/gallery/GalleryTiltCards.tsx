@@ -1,12 +1,13 @@
-import { useRef } from "react";
-import { motion, useReducedMotion } from "motion/react";
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
-import { usePreloadImages } from "@/components/kit/kitMotion";
-import MakroTitle from "@/components/kit/MakroTitle";
-import CoverflowTeam, { type CoverflowTeamItem } from "@/components/library/scenes/team/CoverflowTeam";
+import { Ticket } from "lucide-react";
+import BlurReveal from "@/components/kit/BlurReveal";
+import DepthTiltCard from "@/components/library/effects/DepthTiltCard";
+import Media from "@/components/kit/Media";
 
 const cn = (...inputs: ClassValue[]) => twMerge(clsx(inputs));
+
+const pad = (n: number) => String(n).padStart(2, "0");
 
 type Work = {
   title: string;
@@ -26,76 +27,85 @@ type GalleryTiltCardsProps = {
   linkLabel?: string;
   ariaLabel?: string;
   className?: string;
+  onSelectEvent?: (eventTitle: string) => void;
 };
 
-const spring = (delay = 0) => ({ type: "spring" as const, bounce: 0.2, duration: 1, delay });
-
-const GalleryTiltCards = ({ tag, title, description, items, linkLabel = "Explore All Tickets", ariaLabel, className }: GalleryTiltCardsProps) => {
-  const reduce = useReducedMotion();
-  const sectionRef = useRef<HTMLElement>(null);
-  usePreloadImages(sectionRef);
-
-  const coverflowItems: CoverflowTeamItem[] = items.map((work) => ({
-    imageSrc: work.imageSrc,
-    imageAlt: work.imageAlt ?? work.title,
-    caption: (
-      <div className="absolute inset-x-0 bottom-0 p-5 bg-gradient-to-t from-black/95 via-black/60 to-transparent text-white flex flex-col gap-1 shrink-0 z-20 pointer-events-none">
-        <div className="flex items-center justify-between gap-2 text-[length:var(--text-small)] opacity-75 font-sans mb-1">
-          {work.tag && <span className="rounded-full bg-accent/20 px-2.5 py-0.5 text-accent text-xs">{work.tag}</span>}
-          {work.date && <span>{work.date}</span>}
-        </div>
-        <h3 className="text-[length:var(--text-h3)] font-[family-name:var(--font-heading)] leading-tight text-white tracking-[var(--heading-tracking)]">
-          {work.title}
-        </h3>
-        {work.description && (
-          <p className="mt-1 text-[length:var(--text-small)] font-sans text-gray-300 line-clamp-2 leading-relaxed">
-            {work.description}
-          </p>
-        )}
-      </div>
-    )
-  }));
-
+const GalleryTiltCards = ({
+  tag = "Featured Events",
+  title = "Curated Experiences and Premier Concerts",
+  description,
+  items = [],
+  linkLabel = "Explore All Tickets",
+  ariaLabel,
+  className,
+  onSelectEvent,
+}: GalleryTiltCardsProps) => {
   return (
-    <section ref={sectionRef} aria-label={ariaLabel ?? title} data-gallery className={cn("relative bg-background py-[var(--section-space)] text-foreground overflow-hidden", className)}>
-      <div className="mx-auto w-[var(--container)]">
-        <div className="mx-auto flex max-w-[44rem] flex-col items-center gap-5 text-center">
+    <section aria-label={ariaLabel ?? title} className={cn("relative py-[var(--section-space)] text-foreground", className)}>
+      <div className="mx-auto flex w-[var(--container)] flex-col gap-[clamp(1.5rem,3vw,3rem)]">
+        <div className="flex flex-col gap-4 border border-border bg-[color-mix(in_srgb,var(--background)_85%,transparent)] p-[1.375rem] backdrop-blur-[14px] lg:p-8">
           {tag && (
-            <motion.p
-              initial={reduce ? false : { opacity: 0, y: 24 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "0px 0px -8% 0px" }}
-              transition={spring()}
-              className="rounded-full bg-secondary px-4 py-1 text-[length:var(--text-label)] leading-[1.5] text-secondary-foreground tracking-[var(--label-tracking)] [text-transform:var(--label-case)]"
-            >
-              {tag}
-            </motion.p>
+            <BlurReveal as="p" className="font-mono text-[length:var(--text-label)] uppercase tracking-[var(--label-tracking)] text-accent-violet">
+              [ {tag} ]
+            </BlurReveal>
           )}
-          <MakroTitle
-            text={title}
-            className="text-[length:var(--text-h1)] leading-[var(--heading-leading)] tracking-[var(--heading-tracking)] [font-family:var(--font-heading)] [font-weight:var(--heading-weight)]"
-          />
+          <BlurReveal as="h2" words={title} delay={0.05} className="max-w-[20ch] text-balance text-[length:var(--text-h1)] font-light" />
           {description && (
-            <motion.p
-              initial={reduce ? false : { opacity: 0, y: 72 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "0px 0px -8% 0px" }}
-              transition={spring()}
-              className="max-w-[30rem] text-pretty text-[length:var(--text-body-lg)] leading-[1.5] text-muted-foreground"
-            >
+            <BlurReveal as="p" delay={0.15} className="max-w-[28rem] text-balance text-[length:var(--text-body)] leading-[1.45] text-muted-foreground">
               {description}
-            </motion.p>
+            </BlurReveal>
           )}
         </div>
 
-        <div className="mt-[clamp(2.5rem,5vw,3.5rem)] relative">
-          <CoverflowTeam items={coverflowItems} angle={36} flowStep={55} />
-        </div>
+        <div className="grid grid-cols-1 gap-1.5 md:grid-cols-2 lg:grid-cols-4">
+          {items.map((item, index) => (
+            <DepthTiltCard key={index} maxTilt={6} className="h-full">
+              <BlurReveal as="article" delay={(index % 4) * 0.1} className="kit-card flex h-full flex-col gap-5 p-[1.375rem] lg:p-6">
+                <div className="flex items-center justify-between gap-2 font-mono text-[length:var(--text-label)] text-muted-foreground">
+                  <p aria-hidden="true">{`[ ${pad(index + 1)} ]`}</p>
+                  {item.date && <p className="text-accent-orange">{item.date}</p>}
+                </div>
 
-        <div className="mt-8 flex justify-center">
-          <a href="#pricing" className="btn-primary btn-lg">
-            {linkLabel}
-          </a>
+                {item.imageSrc && (
+                  <div className="relative isolate aspect-[4/3] w-full overflow-hidden bg-muted border border-border/50">
+                    <Media
+                      src={item.imageSrc}
+                      alt={item.imageAlt ?? item.title}
+                      loading="lazy"
+                      decoding="async"
+                      className="absolute inset-0 size-full object-cover grayscale contrast-125 brightness-90 hover:grayscale-0 transition-all duration-500"
+                    />
+                    {item.tag && (
+                      <span className="absolute top-2 left-2 font-mono text-[10px] uppercase bg-black/80 text-accent-violet px-2 py-0.5 border border-accent-violet/30">
+                        {item.tag}
+                      </span>
+                    )}
+                  </div>
+                )}
+
+                <div className="mt-auto flex flex-col gap-2">
+                  <h3 className="text-balance text-[length:var(--text-h3)] font-light leading-tight [overflow-wrap:anywhere]">{item.title}</h3>
+                  {item.description && (
+                    <p className="text-balance text-[length:var(--text-small)] leading-[1.45] text-muted-foreground line-clamp-2">{item.description}</p>
+                  )}
+                </div>
+
+                {onSelectEvent ? (
+                  <button
+                    onClick={() => onSelectEvent(item.title)}
+                    className="btn-primary mt-2 w-full justify-center text-[length:var(--text-small)] gap-2 cursor-pointer"
+                  >
+                    <Ticket className="size-4" />
+                    <span>Select Ticket 3D</span>
+                  </button>
+                ) : (
+                  <a href={item.href ?? "#pricing"} className="btn-link self-start border-t border-border pt-4 text-[length:var(--text-small)]">
+                    {linkLabel}
+                  </a>
+                )}
+              </BlurReveal>
+            </DepthTiltCard>
+          ))}
         </div>
       </div>
     </section>
