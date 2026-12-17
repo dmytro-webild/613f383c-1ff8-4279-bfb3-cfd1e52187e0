@@ -24,7 +24,7 @@ export default function OrganizerDashboardPage() {
       time: '20:00 EST',
       venue: newVenue || 'Metropolis Arena',
       city: 'New York, NY',
-      image: 'photo://laser light stage show futuristic concert crowd',
+      image: 'https://img.b2bpic.net/free-photo/interior-portrait-man-woman-vaporwave-style_23-2148950792.jpg',
       priceStart: Number(newPrice),
       description: 'Newly configured event pass with real-time gate scanner integration.',
       lineup: ['Featured Artist A', 'Featured DJ B'],
