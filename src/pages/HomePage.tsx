@@ -18,23 +18,23 @@ export default function HomePage() {
       <DroppingCardsLoader
         images={[
           {
-            imageSrc: "https://img.b2bpic.net/free-photo/portrait-person-autism-day-awareness-collage-style_23-2151355256.jpg",
+            imageSrc: "https://img.b2bpic.net/free-photo/portrait-person-autism-day-awareness-collage-style_23-2151355256.jpg?_wi=1",
             imageAlt: "Acoustic Nights Live concert event"
           },
           {
-            imageSrc: "https://img.b2bpic.net/free-photo/happy-girl_23-2147635295.jpg",
+            imageSrc: "https://img.b2bpic.net/free-photo/happy-girl_23-2147635295.jpg?_wi=1",
             imageAlt: "Neon Pulse Music Festival event"
           },
           {
-            imageSrc: "https://img.b2bpic.net/free-photo/smiley-dj-woman-controlling-atmosphere_23-2148325418.jpg",
+            imageSrc: "https://img.b2bpic.net/free-photo/smiley-dj-woman-controlling-atmosphere_23-2148325418.jpg?_wi=1",
             imageAlt: "Global Sound Arena Tour DJ"
           },
           {
-            imageSrc: "https://img.b2bpic.net/free-photo/girl-walking-through-amusement-park_1157-16824.jpg",
+            imageSrc: "https://img.b2bpic.net/free-photo/girl-walking-through-amusement-park_1157-16824.jpg?_wi=1",
             imageAlt: "Metropolitan Gala & Symphony"
           },
           {
-            imageSrc: "https://img.b2bpic.net/free-photo/3d-geometric-abstract-background_1048-13139.jpg",
+            imageSrc: "https://img.b2bpic.net/free-photo/3d-geometric-abstract-background_1048-13139.jpg?_wi=1",
             imageAlt: "Redefining the Event Experience hero background"
           }
         ]}
@@ -50,7 +50,7 @@ export default function HomePage() {
             text: "Explore Events",
             href: "#gallery-tilt-cards"
           }}
-          imageSrc="https://img.b2bpic.net/free-photo/3d-geometric-abstract-background_1048-13139.jpg"
+          imageSrc="https://img.b2bpic.net/free-photo/3d-geometric-abstract-background_1048-13139.jpg?_wi=2"
           imageAlt="abstract dark carbon fiber texture"
           introDelay={1.2}
           kpis={[
@@ -101,7 +101,7 @@ export default function HomePage() {
               date: "Apr 2026",
               description: "An intimate evening with world-class vocalists and acoustic instrumentals.",
               href: "#pricing",
-              imageSrc: "https://img.b2bpic.net/free-photo/portrait-person-autism-day-awareness-collage-style_23-2151355256.jpg",
+              imageSrc: "https://img.b2bpic.net/free-photo/portrait-person-autism-day-awareness-collage-style_23-2151355256.jpg?_wi=2",
               imageAlt: "person looking at abstract digital art"
             },
             {
@@ -110,7 +110,7 @@ export default function HomePage() {
               date: "May 2026",
               description: "Three days of electronic soundscapes and immersive light installations.",
               href: "#pricing",
-              imageSrc: "https://img.b2bpic.net/free-photo/happy-girl_23-2147635295.jpg",
+              imageSrc: "https://img.b2bpic.net/free-photo/happy-girl_23-2147635295.jpg?_wi=2",
               imageAlt: "Happy girl"
             },
             {
@@ -119,7 +119,7 @@ export default function HomePage() {
               date: "Jun 2026",
               description: "A high-energy international arena spectacle featuring headline acts.",
               href: "#pricing",
-              imageSrc: "https://img.b2bpic.net/free-photo/smiley-dj-woman-controlling-atmosphere_23-2148325418.jpg",
+              imageSrc: "https://img.b2bpic.net/free-photo/smiley-dj-woman-controlling-atmosphere_23-2148325418.jpg?_wi=2",
               imageAlt: "Smiley dj woman controlling the atmosphere"
             },
             {
@@ -128,7 +128,7 @@ export default function HomePage() {
               date: "Jul 2026",
               description: "An elegant evening of orchestral masterpieces and charity fundraising.",
               href: "#pricing",
-              imageSrc: "https://img.b2bpic.net/free-photo/girl-walking-through-amusement-park_1157-16824.jpg",
+              imageSrc: "https://img.b2bpic.net/free-photo/girl-walking-through-amusement-park_1157-16824.jpg?_wi=2",
               imageAlt: "girl walking through the amusement park"
             }
           ]}
