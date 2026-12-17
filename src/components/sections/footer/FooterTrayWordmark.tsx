@@ -1,13 +1,11 @@
-import { useLayoutEffect, useRef, useState } from "react";
-import { motion, useReducedMotion } from "motion/react";
+import { useEffect, useRef } from "react";
+import { Link } from "react-router-dom";
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
-import Media from "@/components/kit/Media";
 
 const cn = (...inputs: ClassValue[]) => twMerge(clsx(inputs));
 
 type FooterLink = { text: string; href: string };
-
 type FooterColumn = { title: string; links: FooterLink[] };
 
 type FooterTrayWordmarkProps = {
@@ -21,97 +19,106 @@ type FooterTrayWordmarkProps = {
   className?: string;
 };
 
-const spring = { type: "spring", bounce: 0.2, duration: 1 } as const;
-
-const FooterTrayWordmark = ({ brand, logoSrc, wordmark, columns = [], copyright, topText = "Back to top", ariaLabel, className }: FooterTrayWordmarkProps) => {
-  const reduce = useReducedMotion();
-  const boxRef = useRef<HTMLDivElement>(null);
-  const measureRef = useRef<HTMLParagraphElement>(null);
-  const [scale, setScale] = useState(1);
+const FooterTrayWordmark = ({
+  brand = "SoyedTicketing",
+  wordmark,
+  columns = [],
+  copyright = "",
+  topText = "Back to top",
+  ariaLabel,
+  className,
+}: FooterTrayWordmarkProps) => {
+  const rowRef = useRef<HTMLDivElement>(null);
+  const wordRef = useRef<HTMLDivElement>(null);
   const mark = wordmark ?? brand;
 
-  useLayoutEffect(() => {
-    const box = boxRef.current;
-    const text = measureRef.current;
-    if (!box || !text) return;
+  useEffect(() => {
+    const row = rowRef.current;
+    const word = wordRef.current;
+    if (!row || !word) return;
     const fit = () => {
-      const width = text.scrollWidth;
-      if (width > 0) setScale(box.clientWidth / width);
+      const current = parseFloat(getComputedStyle(row).fontSize) || 16;
+      const k = word.offsetWidth / current;
+      const width = row.clientWidth;
+      if (!k || !width) return;
+      row.style.fontSize = `${Math.floor((width / k) * 10) / 10}px`;
     };
     fit();
-    document.fonts?.ready.then(fit);
+    let alive = true;
+    document.fonts?.ready.then(() => alive && fit());
     const observer = new ResizeObserver(fit);
-    observer.observe(box);
-    return () => observer.disconnect();
+    observer.observe(row);
+    return () => {
+      alive = false;
+      observer.disconnect();
+    };
   }, [mark]);
 
-  const rise = (delay: number) =>
-    reduce ? {} : { initial: { opacity: 0, y: 24 }, whileInView: { opacity: 1, y: 0 }, viewport: { once: true, amount: 0.3 }, transition: { ...spring, delay } };
-
-  const shown = columns.slice(0, 4);
+  const scrollToTop = (e: React.MouseEvent) => {
+    e.preventDefault();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
   return (
-    <footer aria-label={ariaLabel ?? `${brand} footer`} className={cn("relative bg-background pt-[calc(var(--section-space)/2)] text-foreground", className)}>
-      <div className="relative isolate mx-[var(--panel-inset)] mb-[var(--panel-inset)] overflow-hidden rounded-[var(--radius-card)] bg-card pt-[clamp(2.5rem,5vw,4.5rem)] text-card-foreground">
-        <div className="mx-auto grid w-[var(--container)] grid-cols-1 gap-x-[var(--gap)] gap-y-[clamp(2.5rem,5vw,3.5rem)] lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-          <motion.a {...rise(0)} href="#" aria-label={brand} className="flex w-fit min-w-0 items-start">
-            {logoSrc ? (
-              <Media src={logoSrc} alt={brand} loading="lazy" decoding="async" className="h-[clamp(2rem,3vw,2.5rem)] w-auto max-w-[60vw] object-contain" />
-            ) : (
-              <p className="font-[family-name:var(--font-heading)] text-[length:var(--text-h3)] leading-[1.2] tracking-[var(--heading-tracking)] [overflow-wrap:anywhere]">{brand}</p>
-            )}
-          </motion.a>
-
-          {shown.length > 0 && (
-            <nav aria-label="Footer" className="grid grid-cols-2 gap-x-[var(--gap)] gap-y-[2.5rem] sm:grid-cols-4">
-              {shown.map((column, i) => (
-                <motion.div key={`${i}-${column.title}`} {...rise(0.1 + i * 0.08)} className="flex min-w-0 flex-col gap-[1rem]">
-                  <h3 className="text-[length:var(--text-label)] leading-[1.5] text-muted-foreground [overflow-wrap:anywhere]">{column.title}</h3>
-                  <div className="flex flex-col gap-[0.5rem]">
-                    {column.links.slice(0, 8).map((link, j) => (
-                      <a
-                        key={`${j}-${link.text}`}
-                        href={link.href}
-                        className="w-fit text-[length:var(--text-body)] leading-[1.5] [overflow-wrap:anywhere] transition-opacity duration-300 hover:opacity-60"
-                      >
-                        {link.text}
-                      </a>
-                    ))}
-                  </div>
-                </motion.div>
-              ))}
-            </nav>
-          )}
-        </div>
-
-        <div className="mx-auto mt-[clamp(3rem,6vw,5rem)] flex w-[var(--container)] flex-wrap items-center justify-between gap-x-[var(--gap)] gap-y-[0.75rem] border-t border-border pt-[1.25rem]">
-          {copyright && <p className="text-[length:var(--text-small)] leading-[1.5] text-muted-foreground">{copyright}</p>}
-          <a href="#" className="group flex items-center gap-[0.625rem] text-[length:var(--text-small)] leading-[1.5]">
-            {topText}
-            <div className="flex size-[2rem] items-center justify-center rounded-[0.625rem] bg-background transition-colors duration-300 group-hover:bg-accent">
-              <svg aria-hidden="true" viewBox="0 0 24 24" className="size-[1rem]" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M12 20V4M5 11l7-7 7 7" />
-              </svg>
-            </div>
-          </a>
-        </div>
-
-        <div ref={boxRef} aria-hidden="true" className="relative mx-auto mt-[clamp(1.5rem,4vw,3rem)] w-[var(--container)] min-w-0">
-          <p ref={measureRef} className="invisible absolute left-0 top-0 w-max whitespace-pre font-[family-name:var(--font-heading)] text-[length:var(--text-display)] font-semibold leading-none tracking-[-0.07em]">
-            {mark}
-          </p>
-          <div style={{ fontSize: `calc(var(--text-display) * ${scale})` }} className="h-[0.78em] overflow-hidden">
-            <motion.p
-              initial={reduce ? false : { y: "0.3em" }}
-              whileInView={{ y: "0em" }}
-              viewport={{ once: true, amount: 0.2 }}
-              transition={spring}
-              className="whitespace-pre bg-linear-to-b from-foreground to-foreground/35 bg-clip-text font-[family-name:var(--font-heading)] font-semibold leading-none tracking-[-0.07em] text-transparent"
-            >
+    <footer aria-label={ariaLabel ?? "Footer"} className={cn("relative pb-[var(--gutter)] pt-[clamp(2rem,1.8rem+2.8vw,3rem)] text-foreground", className)}>
+      <div className="kit-glass mx-auto flex w-[var(--container)] flex-col px-[1.375rem] pt-[1.375rem] lg:px-[clamp(2rem,3.5vw,3.5rem)] lg:pt-[clamp(2rem,3.5vw,3.5rem)]">
+        
+        {/* Dynamic Display Wordmark */}
+        <div ref={rowRef} className="flex text-[length:var(--text-display)] border-b border-border/60 pb-6 overflow-hidden">
+          <div ref={wordRef} aria-label={mark} role="img" className="flex w-max shrink-0 items-start">
+            <p aria-hidden="true" className="whitespace-nowrap font-[family-name:var(--font-heading)] leading-[0.88] tracking-[-0.05em] text-foreground">
               {mark}
-            </motion.p>
+            </p>
           </div>
         </div>
+
+        {/* Footer Navigation Columns */}
+        {columns.length > 0 && (
+          <div className="mt-[clamp(2rem,3vw,3.5rem)] grid grid-cols-2 gap-x-[clamp(1.5rem,3vw,3rem)] gap-y-[2rem] sm:grid-cols-4">
+            {columns.map((column, c) => (
+              <div key={`${c}-${column.title}`} className="flex flex-col gap-[1rem]">
+                <h3 className="font-mono text-[length:var(--text-label)] uppercase text-accent tracking-[var(--label-tracking)]">
+                  {column.title}
+                </h3>
+                <ul className="flex flex-col gap-[0.5rem]">
+                  {column.links.map((link, l) => {
+                    const isInternal = link.href.startsWith('/');
+                    return (
+                      <li key={`${l}-${link.text}`}>
+                        {isInternal ? (
+                          <Link to={link.href} className="btn-link opacity-80 hover:opacity-100 text-[length:var(--text-small)]">
+                            {link.text}
+                          </Link>
+                        ) : (
+                          <a href={link.href} className="btn-link opacity-80 hover:opacity-100 text-[length:var(--text-small)]">
+                            {link.text}
+                          </a>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Bottom Bar: Copyright & Scroll to Top */}
+        <div className="mt-[clamp(2rem,3vw,3.5rem)] flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-border/60 py-[20px] font-mono text-[length:var(--text-label)] uppercase leading-[1.5] text-muted-foreground">
+          {copyright && <p className="text-balance text-center sm:text-left">{copyright}</p>}
+          <button
+            onClick={scrollToTop}
+            className="group flex items-center gap-[0.625rem] text-muted-foreground hover:text-accent transition-colors cursor-pointer"
+          >
+            <span>{topText}</span>
+            <div className="flex size-[1.75rem] items-center justify-center rounded-full border border-border/60 transition-colors duration-300 group-hover:border-accent group-hover:bg-accent group-hover:text-accent-foreground">
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="size-[0.875rem]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12 19V5M5 12l7-7 7 7" />
+              </svg>
+            </div>
+          </button>
+        </div>
+
       </div>
     </footer>
   );

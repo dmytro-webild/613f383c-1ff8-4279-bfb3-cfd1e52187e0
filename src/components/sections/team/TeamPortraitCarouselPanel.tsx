@@ -1,11 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import useEmblaCarousel from "embla-carousel-react";
-import type { EmblaCarouselType } from "embla-carousel";
-import { motion, useInView, useReducedMotion } from "motion/react";
+import { Fragment, useEffect, useRef, useState, type PointerEvent } from "react";
+import { motion, useInView, useMotionValue, useReducedMotion, useSpring, useTransform } from "motion/react";
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
-import { useImageReady, usePreloadImages } from "@/components/kit/kitMotion";
-import MakroTitle from "@/components/kit/MakroTitle";
+import { useImageReady, useKitMotion } from "@/components/kit/kitMotion";
+import CoverflowTeam from "@/components/library/scenes/team/CoverflowTeam";
 import Media from "@/components/kit/Media";
 
 const cn = (...inputs: ClassValue[]) => twMerge(clsx(inputs));
@@ -22,143 +20,164 @@ type TeamPortraitCarouselPanelProps = {
   className?: string;
 };
 
-const spring = (delay = 0) => ({ type: "spring" as const, bounce: 0.2, duration: 1, delay });
+const Arrow = ({ flip }: { flip?: boolean }) => (
+  <svg aria-hidden="true" viewBox="0 0 16 16" className={cn("size-[1rem]", flip && "rotate-180")} fill="none" stroke="currentColor" strokeWidth="1.4">
+    <path d="M3 8h10M9 4l4 4-4 4" />
+  </svg>
+);
 
-const Slide = ({ member, index, reduce }: { member: Member; index: number; reduce: boolean | null }) => {
-  const ref = useRef<HTMLLIElement>(null);
-  const inView = useInView(ref, { once: true, amount: 0 });
-  const ready = useImageReady(ref, inView);
-
-  return (
-    <motion.li
-      ref={ref}
-      initial={reduce ? false : { opacity: 0, x: 96 }}
-      animate={inView && ready ? { opacity: 1, x: 0 } : undefined}
-      transition={spring((index % 4) * 0.08)}
-      className="min-w-0 shrink-0 grow-0 basis-[80%] pl-[var(--gap)] sm:basis-[46%] lg:basis-[31%] xl:basis-[27%]"
-    >
-      <div className="relative aspect-[3/4] overflow-hidden rounded-[var(--radius-card)]">
-        <Media src={member.imageSrc} alt={member.imageAlt ?? member.name} loading="lazy" decoding="async" draggable={false} className="absolute inset-0 size-full object-cover" />
-        <div className="absolute inset-x-2 bottom-2 flex flex-col gap-1 rounded-[var(--radius-image)] bg-card/75 px-[clamp(1rem,2.4vw,2.25rem)] py-[clamp(1rem,1.8vw,1.5rem)] text-card-foreground backdrop-blur-md">
-          <h3 className="text-pretty text-[length:calc(var(--text-body-lg)*1.1)] leading-[1.35] tracking-[-0.02em] [font-family:var(--font-heading)] [font-weight:var(--heading-weight)] [overflow-wrap:anywhere]">
-            {member.name}
-          </h3>
-          <p className="text-[length:var(--text-body)] leading-[1.5] opacity-75 [overflow-wrap:anywhere]">{member.role}</p>
-        </div>
-      </div>
-    </motion.li>
-  );
-};
-
-const TeamPortraitCarouselPanel = ({ tag, title, description, items, backgroundImageSrc, ariaLabel, className }: TeamPortraitCarouselPanelProps) => {
-  const wash = backgroundImageSrc ?? items[0]?.imageSrc;
-  const reduce = useReducedMotion();
-  const sectionRef = useRef<HTMLElement>(null);
-  usePreloadImages(sectionRef);
-  const [emblaRef, emblaApi] = useEmblaCarousel({ align: "start", containScroll: "trimSnaps", duration: 30 });
-  const [edges, setEdges] = useState({ prev: false, next: false });
-  const [progress, setProgress] = useState(0);
+const TeamPortraitCarouselPanel = ({
+  tag = "",
+  title = "",
+  description = "",
+  items = [],
+  ariaLabel,
+  className,
+}: TeamPortraitCarouselPanelProps) => {
+  const reduce = useReducedMotion() ?? false;
+  const kit = useKitMotion();
   const count = items.length;
-  const few = count < 4;
-
-  const sync = useCallback((api: EmblaCarouselType) => {
-    setEdges({ prev: api.canScrollPrev(), next: api.canScrollNext() });
-    setProgress(Math.max(0, Math.min(1, api.scrollProgress())));
-  }, []);
+  const loop = count > 2;
+  const [active, setActive] = useState(0);
+  const index = useMotionValue(0);
+  const spring = useSpring(index, { stiffness: 120, damping: 22, mass: 0.8 });
+  const flow = useTransform(spring, (v) => (loop ? v : count > 1 ? v / (count - 1) : 0.5));
+  const drag = useRef<number | null>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const stageInView = useInView(stageRef, { once: true, margin: "0px 0px -10% 0px" });
+  const stageReady = useImageReady(stageRef, stageInView);
+  const words = title ? title.trim().split(/\s+/) : [];
+  const labelSteps = tag.length;
 
   useEffect(() => {
-    if (!emblaApi) return;
-    sync(emblaApi);
-    emblaApi.on("select", sync).on("reInit", sync).on("scroll", sync);
-    return () => {
-      emblaApi.off("select", sync).off("reInit", sync).off("scroll", sync);
-    };
-  }, [emblaApi, sync]);
+    index.set(active);
+  }, [active, index]);
 
-  const scrollable = edges.prev || edges.next;
+  if (!count) return null;
+
+  const shown = ((active % count) + count) % count;
+  const go = (dir: number) => setActive((a) => (loop ? a + dir : Math.min(count - 1, Math.max(0, a + dir))));
+
+  const onPointerUp = (e: PointerEvent<HTMLDivElement>) => {
+    const start = drag.current;
+    drag.current = null;
+    if (start === null) return;
+    const dx = e.clientX - start;
+    if (Math.abs(dx) > 40) go(dx < 0 ? 1 : -1);
+  };
+
+  const cards = items.map((item, i) => ({
+    imageSrc: item.imageSrc,
+    imageAlt: item.imageAlt ?? item.name,
+    caption: (
+      <div className={cn("flex flex-col gap-[0.25rem] px-[0.25rem] pb-[0.25rem] pt-[0.875rem]", i !== shown && "opacity-40")}>
+        <h3 className="truncate text-[length:var(--text-body-lg)] leading-[1.2] tracking-[-0.03em] font-[family-name:var(--font-heading)]">{item.name}</h3>
+        {item.role && <p className="truncate font-mono text-[length:var(--text-label)] uppercase leading-[1.5] text-accent">{item.role}</p>}
+      </div>
+    ),
+  }));
+
+  const current = items[shown];
 
   return (
-    <section ref={sectionRef} aria-label={ariaLabel ?? title} className={cn("relative bg-background py-[calc(var(--section-space)/2)] text-deep-foreground", className)}>
-      <div className="relative isolate mx-[var(--panel-inset)] overflow-hidden rounded-[var(--radius-card)] bg-deep py-[var(--section-space)] text-white">
-        {wash && (
-          <>
-            <Media
-              src={wash}
-              alt=""
-              aria-hidden="true"
-              loading="lazy"
-              decoding="async"
-              data-wash=""
-              className="pointer-events-none absolute inset-0 -z-2 size-full scale-[1.4] object-cover blur-[56px] saturate-[0.6]"
-            />
-            <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-1 bg-linear-to-b from-black/60 via-black/40 to-black/65" />
-          </>
-        )}
-        <div className="mx-auto w-[var(--container)]">
-          <div className="mx-auto mb-[clamp(2.5rem,5vw,4rem)] flex flex-col items-center text-center">
-            {tag && (
+    <section
+      aria-label={ariaLabel ?? title ?? "Team"}
+      className={cn("relative overflow-x-clip py-[var(--section-space)] text-foreground", className)}
+    >
+      <div className="kit-glass mx-auto w-[var(--container)] p-[1.375rem] lg:p-[clamp(2rem,3.5vw,3.5rem)]">
+        <div className="flex flex-col">
+          {tag && (
+            <div className="flex items-center gap-[0.875rem]">
               <motion.p
-                initial={reduce ? false : { opacity: 0, y: 24 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: "0px 0px -8% 0px" }}
-                transition={spring()}
-                className="mb-[20px] whitespace-nowrap rounded-full bg-white/10 px-[14px] py-[6px] text-[length:var(--text-label)] leading-[1.5] text-white"
+                initial={reduce ? false : { clipPath: "inset(0% 100% 0% 0%)" }}
+                whileInView={{ clipPath: "inset(0% 0% 0% 0%)" }}
+                viewport={{ once: true }}
+                transition={{ duration: labelSteps * 0.02, ease: (t: number) => Math.ceil(t * labelSteps) / labelSteps }}
+                className="whitespace-nowrap font-mono text-[length:var(--text-label)] uppercase leading-[1.5] text-accent"
               >
                 {tag}
               </motion.p>
-            )}
-            <MakroTitle text={title} className="max-w-[18ch] text-[length:var(--text-h1)] leading-[1.2]" />
-            {description && (
-              <motion.p
-                initial={reduce ? false : { opacity: 0, y: 72 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: "0px 0px -8% 0px" }}
-                transition={spring(0.15)}
-                className="mt-[16px] max-w-[36rem] text-[length:var(--text-body-lg)] leading-[1.5] text-balance text-white/70"
-              >
-                {description}
-              </motion.p>
-            )}
-          </div>
-          <div ref={emblaRef} className={cn("overflow-hidden", scrollable && "cursor-grab active:cursor-grabbing")}>
-            <ul className={cn("-ml-[var(--gap)] flex", few && "lg:justify-center")}>
-              {items.map((member, index) => (
-                <Slide key={`${index}-${member.name}`} member={member} index={index} reduce={reduce} />
-              ))}
-            </ul>
-          </div>
-          {scrollable && (
-            <div className="mt-[clamp(1.5rem,3vw,2rem)] flex items-center justify-between gap-6">
-              <div className="flex gap-3">
+            </div>
+          )}
+
+          <div className="mt-[1.5rem] flex flex-col gap-[1.25rem] lg:mt-[2rem] lg:flex-row lg:items-end lg:justify-between lg:gap-[3rem]">
+            <div className="flex flex-col gap-[0.75rem]">
+              <h2 className="min-w-0 max-w-[16em] text-balance text-[length:var(--text-h2)] [overflow-wrap:anywhere]">
+                {words.map((word, i) => (
+                  <Fragment key={i}>
+                    <div className="-mb-[0.15em] inline-block overflow-hidden pb-[0.15em] align-bottom">
+                      <motion.div
+                        initial={reduce ? false : { y: "110%" }}
+                        whileInView={{ y: "0%" }}
+                        viewport={{ once: true }}
+                        transition={{ duration: kit.base, ease: kit.ease, delay: labelSteps * 0.02 + i * 0.04 }}
+                        className="inline-block"
+                      >
+                        {word}
+                      </motion.div>
+                    </div>
+                    {i < words.length - 1 && " "}
+                  </Fragment>
+                ))}
+              </h2>
+              {description && (
+                <p className="max-w-[32rem] text-balance text-[length:var(--text-body)] leading-[1.5] text-muted-foreground">{description}</p>
+              )}
+            </div>
+
+            {count > 1 && (
+              <div className="ml-auto flex shrink-0 gap-[0.75rem]">
                 <button
                   type="button"
                   aria-label="Previous member"
-                  disabled={!edges.prev}
-                  onClick={() => emblaApi?.scrollPrev()}
-                  className="flex size-12 cursor-pointer items-center justify-center rounded-[calc(var(--radius-button)*0.75)] bg-deep-foreground/10 transition-[background-color,opacity] duration-300 hover:bg-deep-foreground/20 disabled:cursor-not-allowed disabled:opacity-40"
+                  onClick={() => go(-1)}
+                  className="grid size-[3rem] place-items-center rounded-full border border-foreground/25 transition-colors duration-300 hover:border-foreground hover:bg-foreground hover:text-background"
                 >
-                  <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M20 12H4M11 5l-7 7 7 7" />
-                  </svg>
+                  <Arrow flip />
                 </button>
                 <button
                   type="button"
                   aria-label="Next member"
-                  disabled={!edges.next}
-                  onClick={() => emblaApi?.scrollNext()}
-                  className="flex size-12 cursor-pointer items-center justify-center rounded-[calc(var(--radius-button)*0.75)] bg-deep-foreground/10 transition-[background-color,opacity] duration-300 hover:bg-deep-foreground/20 disabled:cursor-not-allowed disabled:opacity-40"
+                  onClick={() => go(1)}
+                  className="grid size-[3rem] place-items-center rounded-full border border-foreground/25 transition-colors duration-300 hover:border-foreground hover:bg-foreground hover:text-background"
                 >
-                  <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M4 12h16M13 5l7 7-7 7" />
-                  </svg>
+                  <Arrow />
                 </button>
               </div>
-              <div aria-hidden="true" className="relative h-[3px] w-[clamp(3rem,6vw,3.25rem)] overflow-hidden rounded-full bg-white/15">
-                <div style={{ width: `${Math.max(12, progress * 100)}%` }} className="absolute inset-y-0 left-0 rounded-full bg-accent transition-[width] duration-300 ease-out" />
-              </div>
-            </div>
-          )}
+            )}
+          </div>
         </div>
+
+        <motion.div
+          ref={stageRef}
+          initial={reduce ? false : "hide"}
+          animate={reduce || (stageInView && stageReady) ? "show" : "hide"}
+          onPointerDown={(e) => (drag.current = e.clientX)}
+          onPointerUp={onPointerUp}
+          onPointerCancel={() => (drag.current = null)}
+          className="mt-[clamp(1.5rem,3vw,3rem)] w-full cursor-grab touch-pan-y select-none active:cursor-grabbing"
+        >
+          <motion.div variants={{ hide: { opacity: 0 }, show: { opacity: 1, transition: { duration: kit.slow, ease: kit.ease } } }}>
+            {reduce ? (
+              <div className="mx-auto flex w-[clamp(13rem,30vw,22rem)] flex-col kit-card p-[0.625rem]">
+                <Media src={current.imageSrc} alt={current.imageAlt ?? current.name} draggable={false} loading="lazy" decoding="async" className="aspect-[3/4] w-full object-cover" />
+                {cards[shown].caption}
+              </div>
+            ) : (
+              <CoverflowTeam
+                angle={38}
+                items={cards}
+                flowProgress={flow}
+                flowStep={64}
+                flowLoop={loop}
+                className="h-[clamp(22rem,50vw,34rem)]"
+                stageClassName="aspect-[3/4.2] h-full"
+                cardClassName="kit-card border border-border/60 p-[0.625rem]"
+                imageFrameClassName="overflow-hidden"
+              />
+            )}
+          </motion.div>
+        </motion.div>
       </div>
     </section>
   );
