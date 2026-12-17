@@ -16,8 +16,8 @@ type ImageScrollParallaxProps = {
 };
 
 const ImageScrollParallax = ({
-  imageSrc = "https://images.pexels.com/photos/1179863/pexels-photo-1179863.jpeg?auto=compress&cs=tinysrgb&w=1600",
-  imageAlt = "",
+  imageSrc = "https://img.b2bpic.net/free-photo/young-fitness-girl-black-sportswear-with-headband-backpack-showing-air-tickets-happy-excited-standing-green-wall_141793-55650.jpg",
+  imageAlt = "Young fitness girl in black sportswear with headband and backpack showing air tickets happy and excited standing over gr",
   strength = 0.15,
   className = "",
 }: ImageScrollParallaxProps) => {
