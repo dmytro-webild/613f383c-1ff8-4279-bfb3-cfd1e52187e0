@@ -3,8 +3,8 @@ import { motion, useReducedMotion, useScroll, useSpring, useTransform, type Moti
 import { List } from "lucide-react";
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
-import MakroTitle from "@/components/kit/MakroTitle";
 import { MotionMedia } from "@/components/kit/Media";
+import TypewriterText from "@/components/showcase/TypewriterText";
 
 const cn = (...inputs: ClassValue[]) => twMerge(clsx(inputs));
 
@@ -108,14 +108,17 @@ const HeroBoardFrame = ({
           </motion.div>
         )}
 
-        <MakroTitle
-          tag="h1"
-          text={title}
-          immediate
-          byLine
-          delay={introDelay + 0.12}
-          className="mt-[clamp(1.25rem,2.4vw,2rem)] max-w-[12em] text-[length:var(--text-display)] leading-[1.25] tracking-[var(--heading-tracking)]"
-        />
+        <motion.div {...appear(32, 0.12)} className="mt-[clamp(1.25rem,2.4vw,2rem)] max-w-[16em]">
+          <TypewriterText
+            as="h1"
+            before="Redefining the"
+            words={[title.replace("Redefining the ", ""), "Event Experience", "Live Concert Pass", "Arena Spectacle"]}
+            speed={14}
+            pause={1800}
+            className="text-[length:var(--text-display)] leading-[1.15] tracking-[var(--heading-tracking)]"
+            wordClassName="text-accent"
+          />
+        </motion.div>
 
         {description && (
           <motion.p {...appear(48, 0.45)} className="mt-[clamp(1rem,2vw,1.5rem)] max-w-[30rem] text-balance text-[length:var(--text-body-lg)] leading-[1.5] text-muted-foreground">

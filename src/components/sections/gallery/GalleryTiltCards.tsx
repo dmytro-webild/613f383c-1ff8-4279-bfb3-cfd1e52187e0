@@ -1,11 +1,10 @@
-import { useRef, type ReactNode } from "react";
-import { motion, useInView, useReducedMotion } from "motion/react";
+import { useRef } from "react";
+import { motion, useReducedMotion } from "motion/react";
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
-import { useImageReady, usePreloadImages } from "@/components/kit/kitMotion";
+import { usePreloadImages } from "@/components/kit/kitMotion";
 import MakroTitle from "@/components/kit/MakroTitle";
-import MakroNotchArrow from "@/components/kit/MakroNotchArrow";
-import { MotionMedia } from "@/components/kit/Media";
+import CoverflowTeam, { type CoverflowTeamItem } from "@/components/library/scenes/team/CoverflowTeam";
 
 const cn = (...inputs: ClassValue[]) => twMerge(clsx(inputs));
 
@@ -31,34 +30,34 @@ type GalleryTiltCardsProps = {
 
 const spring = (delay = 0) => ({ type: "spring" as const, bounce: 0.2, duration: 1, delay });
 
-const WorkLi = ({ index, reduce, children }: { index: number; reduce: boolean; children: (go: boolean) => ReactNode }) => {
-  const ref = useRef<HTMLLIElement>(null);
-  const inView = useInView(ref, { once: true, margin: "0px 0px -8% 0px" });
-  const ready = useImageReady(ref, inView);
-  const go = inView && ready;
-  return (
-    <motion.li
-      ref={ref}
-      initial={reduce ? false : { opacity: 0, y: 66, rotateX: 8 }}
-      animate={go ? { opacity: 1, y: 0, rotateX: 0 } : undefined}
-      transition={spring((index % 3) * 0.1)}
-      style={{ transformOrigin: "50% 100%" }}
-      className="flex min-w-0"
-    >
-      {children(go)}
-    </motion.li>
-  );
-};
-
-const GalleryTiltCards = ({ tag, title, description, items, linkLabel = "Read case study", ariaLabel, className }: GalleryTiltCardsProps) => {
+const GalleryTiltCards = ({ tag, title, description, items, linkLabel = "Explore All Tickets", ariaLabel, className }: GalleryTiltCardsProps) => {
   const reduce = useReducedMotion();
   const sectionRef = useRef<HTMLElement>(null);
   usePreloadImages(sectionRef);
-  const count = items.length;
-  const cols = count === 1 ? "lg:max-w-[40rem] lg:mx-auto" : count === 2 || count === 4 ? "sm:grid-cols-2" : "sm:grid-cols-2 xl:grid-cols-3";
+
+  const coverflowItems: CoverflowTeamItem[] = items.map((work) => ({
+    imageSrc: work.imageSrc,
+    imageAlt: work.imageAlt ?? work.title,
+    caption: (
+      <div className="absolute inset-x-0 bottom-0 p-5 bg-gradient-to-t from-black/95 via-black/60 to-transparent text-white flex flex-col gap-1 shrink-0 z-20 pointer-events-none">
+        <div className="flex items-center justify-between gap-2 text-[length:var(--text-small)] opacity-75 font-sans mb-1">
+          {work.tag && <span className="rounded-full bg-accent/20 px-2.5 py-0.5 text-accent text-xs">{work.tag}</span>}
+          {work.date && <span>{work.date}</span>}
+        </div>
+        <h3 className="text-[length:var(--text-h3)] font-[family-name:var(--font-heading)] leading-tight text-white tracking-[var(--heading-tracking)]">
+          {work.title}
+        </h3>
+        {work.description && (
+          <p className="mt-1 text-[length:var(--text-small)] font-sans text-gray-300 line-clamp-2 leading-relaxed">
+            {work.description}
+          </p>
+        )}
+      </div>
+    )
+  }));
 
   return (
-    <section ref={sectionRef} aria-label={ariaLabel ?? title} data-gallery className={cn("relative bg-background py-[var(--section-space)] text-foreground", className)}>
+    <section ref={sectionRef} aria-label={ariaLabel ?? title} data-gallery className={cn("relative bg-background py-[var(--section-space)] text-foreground overflow-hidden", className)}>
       <div className="mx-auto w-[var(--container)]">
         <div className="mx-auto flex max-w-[44rem] flex-col items-center gap-5 text-center">
           {tag && (
@@ -88,56 +87,15 @@ const GalleryTiltCards = ({ tag, title, description, items, linkLabel = "Read ca
             </motion.p>
           )}
         </div>
-        <div className="mt-[clamp(2.5rem,5vw,3.5rem)]">
-          <ul className={cn("grid grid-cols-1 gap-[clamp(0.5rem,1.4vw,1rem)] [perspective:1200px]", cols)}>
-            {items.map((work, index) => {
-              const body = (go: boolean) => (
-                <>
-                  <div className="relative aspect-[4/3] overflow-hidden rounded-[var(--radius-image)]">
-                    <MotionMedia
-                      src={work.imageSrc}
-                      alt={work.imageAlt ?? ""}
-                      loading="lazy"
-                      decoding="async"
-                      initial={reduce ? false : { scale: 1.18 }}
-                      animate={go ? { scale: 1 } : undefined}
-                      transition={{ duration: 1.4, ease: [0.22, 1, 0.36, 1], delay: (index % 3) * 0.1 }}
-                      className="absolute inset-0 size-full object-cover"
-                    />
-                  </div>
-                  <div className="flex flex-1 flex-col px-[clamp(0.75rem,1.4vw,1rem)] pb-[clamp(0.75rem,1.4vw,1rem)] pt-[clamp(1.25rem,2vw,1.5rem)]">
-                    {(work.tag || work.date) && (
-                      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-                        {work.tag && <p className="min-w-0 rounded-full bg-background px-4 py-1 text-[length:var(--text-small)] leading-[1.5] [overflow-wrap:anywhere]">{work.tag}</p>}
-                        {work.date && <p className="whitespace-nowrap text-[length:var(--text-small)] leading-[1.5] text-muted-foreground">{work.date}</p>}
-                      </div>
-                    )}
-                    <h3 className="mt-4 text-pretty text-[length:calc(var(--text-h3)*0.75)] leading-[1.4] tracking-[-0.02em] [overflow-wrap:anywhere]">
-                      {work.title}
-                    </h3>
-                    {work.description && <p className="mt-3 text-pretty text-[length:var(--text-body)] leading-[1.5] text-muted-foreground">{work.description}</p>}
-                    {work.href && (
-                      <p className="mt-auto pr-[60px] pt-10 text-[length:var(--text-body)] leading-[1.5] text-muted-foreground transition-colors duration-500 group-hover:text-card-foreground">{linkLabel}</p>
-                    )}
-                  </div>
-                  {work.href && <MakroNotchArrow />}
-                </>
-              );
-              return (
-                <WorkLi key={`${index}-${work.title}`} index={index} reduce={!!reduce}>
-                  {(go) =>
-                    work.href ? (
-                      <a href={work.href} className="group relative flex w-full flex-col rounded-[var(--radius-card)] bg-card p-2 text-card-foreground">
-                        {body(go)}
-                      </a>
-                    ) : (
-                      <div className="flex w-full flex-col rounded-[var(--radius-card)] bg-card p-2 text-card-foreground">{body(go)}</div>
-                    )
-                  }
-                </WorkLi>
-              );
-            })}
-          </ul>
+
+        <div className="mt-[clamp(2.5rem,5vw,3.5rem)] relative">
+          <CoverflowTeam items={coverflowItems} angle={36} flowStep={55} />
+        </div>
+
+        <div className="mt-8 flex justify-center">
+          <a href="#pricing" className="btn-primary btn-lg">
+            {linkLabel}
+          </a>
         </div>
       </div>
     </section>
