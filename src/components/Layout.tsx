@@ -9,21 +9,35 @@ export default function Layout() {
         <NavbarFloatingPill
           brand="SoyedTicketing"
           navItems={[
-            { name: "Explore Events", href: "/events" },
-            { name: "Upcoming", href: "/upcoming" },
-            { name: "Categories", href: "/categories" },
-            { name: "Refund System", href: "/refund" },
-            { name: "About", href: "/about" },
-            { name: "FAQ", href: "/faq" },
+            {
+              name: "Events",
+              href: "#gallery-tilt-cards"
+            },
+            {
+              name: "Pricing",
+              href: "#pricing"
+            },
+            {
+              name: "Team",
+              href: "#team-portrait-carousel-panel"
+            },
+            {
+              name: "Reviews",
+              href: "#customers"
+            },
+            {
+              name: "FAQ",
+              href: "#faq-tray-accordion-1"
+            }
           ]}
           cta={{
             text: "Get Tickets",
-            href: "/checkout"
+            href: "#pricing"
           }}
-          introDelay={0.2}
+          introDelay={1.2}
         />
       </header>
-      <main className="flex-grow pt-[5rem]" data-button="chip" data-card="tray" data-pattern="none">
+      <main className="flex-grow" data-button="chip" data-card="tray" data-pattern="none">
         <Outlet />
       </main>
       <footer data-webild-section="Footer" data-section="footer">
@@ -32,45 +46,75 @@ export default function Layout() {
           wordmark="SoyedTicketing"
           columns={[
             {
-              title: "Discover Events",
+              title: "Explore",
               links: [
-                { text: "Explore All Events", href: "/events" },
-                { text: "Upcoming Lineup", href: "/upcoming" },
-                { text: "Event Categories", href: "/categories" },
-                { text: "Search Festival/Show", href: "/search" },
+                {
+                  text: "Featured Events",
+                  href: "#gallery-tilt-cards"
+                },
+                {
+                  text: "Pricing & Fees",
+                  href: "#pricing"
+                },
+                {
+                  text: "Platform Overview",
+                  href: "#home"
+                }
               ]
             },
             {
-              title: "Ticket Services",
+              title: "Company",
               links: [
-                { text: "Instant Guest Checkout", href: "/checkout" },
-                { text: "Digital Ticket Pass", href: "/digital-ticket" },
-                { text: "Return / Refund Claim", href: "/refund" },
-                { text: "Track Refund Status", href: "/refund-tracking" },
+                {
+                  text: "Leadership Team",
+                  href: "#team-portrait-carousel-panel"
+                },
+                {
+                  text: "Organizer Stories",
+                  href: "#customers"
+                },
+                {
+                  text: "Careers",
+                  href: "#"
+                }
               ]
             },
             {
-              title: "Platform Portals",
+              title: "Support",
               links: [
-                { text: "Super Admin Dashboard", href: "/admin" },
-                { text: "Organizer Management", href: "/organizer" },
-                { text: "Staff QR Gate Scanner", href: "/staff" },
-                { text: "Customer Account", href: "/account" },
+                {
+                  text: "Help & FAQ",
+                  href: "#faq-tray-accordion-1"
+                },
+                {
+                  text: "Contact Support",
+                  href: "#contact-dark-form-card"
+                },
+                {
+                  text: "Refund System",
+                  href: "#faq-tray-accordion-1"
+                }
               ]
             },
             {
-              title: "Company & Policies",
+              title: "Contact",
               links: [
-                { text: "About SoyedTicketing", href: "/about" },
-                { text: "Contact Support Desk", href: "/contact" },
-                { text: "Help & FAQ", href: "/faq" },
-                { text: "Terms of Service", href: "/terms" },
-                { text: "Privacy Policy", href: "/privacy" },
-                { text: "Refund Policy", href: "/refund-policy" },
+                {
+                  text: "support@soyedticketing.com",
+                  href: "mailto:support@soyedticketing.com"
+                },
+                {
+                  text: "Privacy Policy",
+                  href: "#"
+                },
+                {
+                  text: "Terms of Service",
+                  href: "#"
+                }
               ]
             }
           ]}
-          copyright="© 2026 SoyedTicketing Inc. All rights reserved."
+          copyright="© 2026 SoyedTicketing. All rights reserved."
           topText="Back to top"
         />
       </footer>

@@ -168,12 +168,12 @@ const CoverflowTeam = ({
   const flow = reduce && !flowOnReducedMotion ? undefined : (flowProgress ?? smoothInternalFlow);
 
   const handlePrev = useCallback(() => {
-    setActiveIndex((prev) => Math.max(0, prev - 1));
-  }, []);
+    setActiveIndex((prev) => (flowLoop ? (prev - 1 + items.length) % items.length : Math.max(0, prev - 1)));
+  }, [flowLoop, items.length]);
 
   const handleNext = useCallback(() => {
-    setActiveIndex((prev) => Math.min(items.length - 1, prev + 1));
-  }, [items.length]);
+    setActiveIndex((prev) => (flowLoop ? (prev + 1) % items.length : Math.min(items.length - 1, prev + 1)));
+  }, [flowLoop, items.length]);
 
   const isDragging = useRef(false);
   const dragStartProgress = useRef(0);
@@ -198,19 +198,21 @@ const CoverflowTeam = ({
     const currentVal = internalProgress.get();
     let targetIndex = Math.round(currentVal * (items.length - 1));
 
-    if (info.velocity.x < -200 && activeIndex < items.length - 1) {
-      targetIndex = activeIndex + 1;
-    } else if (info.velocity.x > 200 && activeIndex > 0) {
-      targetIndex = activeIndex - 1;
+    if (info.velocity.x < -200) {
+      targetIndex = flowLoop ? (activeIndex + 1) % items.length : Math.min(items.length - 1, activeIndex + 1);
+    } else if (info.velocity.x > 200) {
+      targetIndex = flowLoop ? (activeIndex - 1 + items.length) % items.length : Math.max(0, activeIndex - 1);
     } else if (Math.abs(info.offset.x) > 30) {
-      if (info.offset.x < -30 && activeIndex < items.length - 1) {
-        targetIndex = activeIndex + 1;
-      } else if (info.offset.x > 30 && activeIndex > 0) {
-        targetIndex = activeIndex - 1;
+      if (info.offset.x < -30) {
+        targetIndex = flowLoop ? (activeIndex + 1) % items.length : Math.min(items.length - 1, activeIndex + 1);
+      } else if (info.offset.x > 30) {
+        targetIndex = flowLoop ? (activeIndex - 1 + items.length) % items.length : Math.max(0, activeIndex - 1);
       }
     }
 
-    targetIndex = Math.min(items.length - 1, Math.max(0, targetIndex));
+    if (!flowLoop) {
+      targetIndex = Math.min(items.length - 1, Math.max(0, targetIndex));
+    }
     setActiveIndex(targetIndex);
   };
 
@@ -255,7 +257,7 @@ const CoverflowTeam = ({
           <button
             type="button"
             onClick={handlePrev}
-            disabled={activeIndex === 0}
+            disabled={!flowLoop && activeIndex === 0}
             aria-label="Previous card"
             className="inline-flex items-center justify-center size-10 rounded-full border border-border bg-card text-foreground shadow-md transition-all hover:bg-secondary hover:text-secondary-foreground disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
@@ -282,7 +284,7 @@ const CoverflowTeam = ({
           <button
             type="button"
             onClick={handleNext}
-            disabled={activeIndex === items.length - 1}
+            disabled={!flowLoop && activeIndex === items.length - 1}
             aria-label="Next card"
             className="inline-flex items-center justify-center size-10 rounded-full border border-border bg-card text-foreground shadow-md transition-all hover:bg-secondary hover:text-secondary-foreground disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >

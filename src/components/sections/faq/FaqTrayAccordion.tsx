@@ -1,11 +1,17 @@
 import { useId, useState } from "react";
+import { Plus } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
-import { useKitMotion } from "@/components/kit/kitMotion";
+import MakroTitle from "@/components/kit/MakroTitle";
 import Media from "@/components/kit/Media";
 
 const cn = (...inputs: ClassValue[]) => twMerge(clsx(inputs));
+
+const SPRING = { type: "spring", bounce: 0.2, duration: 1 } as const;
+const OPEN_SPRING = { type: "spring", stiffness: 500, damping: 60, mass: 1 } as const;
+const HEADER_VIEW = { once: true, margin: "0px 0px -8% 0px" } as const;
+const ITEM_VIEW = { once: true, margin: "0px 0px -10% 0px" } as const;
 
 type FaqItem = { title: string; description: string };
 
@@ -28,131 +34,123 @@ type FaqTrayAccordionProps = {
   className?: string;
 };
 
-const FaqTrayAccordion = ({
-  tag = "",
-  title,
-  highlight,
-  items = [],
-  help,
-  ariaLabel,
-  className,
-}: FaqTrayAccordionProps) => {
-  const [open, setOpen] = useState<number | null>(0);
+const FaqTrayAccordion = ({ tag, title, highlight, items, help, ariaLabel, className }: FaqTrayAccordionProps) => {
   const reduce = useReducedMotion();
-  const { ease, base, slow } = useKitMotion();
-  const id = useId();
-
-  const fullTitle = [title, highlight].filter(Boolean).join(" ");
-  const typing = (tag?.length ?? 0) * 0.02;
-  const words = fullTitle ? fullTitle.trim().split(/\s+/) : [];
+  const baseId = useId();
+  const [open, setOpen] = useState<number | null>(0);
 
   return (
-    <section
-      aria-label={ariaLabel ?? fullTitle ?? "FAQ"}
-      className={cn("relative py-[var(--section-space)] text-foreground", className)}
-    >
-      <div className="kit-glass mx-auto grid w-[var(--container)] gap-[clamp(1.5rem,3vw,3rem)] p-[1.375rem] lg:grid-cols-12 lg:gap-[var(--gap)] lg:p-[clamp(2rem,3.5vw,3.5rem)]">
-        
-        {/* Left Column: Heading & Optional Help Box */}
-        <div className="flex flex-col gap-6 lg:col-span-5">
-          <div>
-            {tag && (
-              <div className="flex flex-wrap items-center gap-x-[14px] gap-y-1 font-mono text-[length:var(--text-label)] uppercase leading-[1.5] tracking-[var(--label-tracking)] text-accent">
-                <motion.p
-                  initial={reduce ? false : { clipPath: "inset(0 100% 0 0)" }}
-                  whileInView={{ clipPath: "inset(0 0% 0 0)" }}
-                  viewport={{ once: true }}
-                  transition={{ duration: typing, ease: "linear" }}
-                  className="whitespace-nowrap"
-                >
-                  {tag}
-                </motion.p>
-              </div>
-            )}
-            <motion.h2
-              aria-label={fullTitle}
-              initial={reduce ? false : "hidden"}
-              whileInView="show"
-              viewport={{ once: true }}
-              transition={{ staggerChildren: 0.04, delayChildren: 0.15 }}
-              className="mt-4 max-w-[12em] text-[length:var(--text-h2)] leading-[1.05] tracking-[-0.04em]"
-            >
-              {words.map((word, index) => (
-                <div key={index} aria-hidden="true" className={cn("-mb-[0.15em] inline-block overflow-hidden pb-[0.15em] align-top", index < words.length - 1 && "mr-[0.25em]")}>
-                  <motion.div variants={{ hidden: { y: "110%" }, show: { y: "0%" } }} transition={{ duration: slow, ease }} className="inline-block">
-                    {word}
-                  </motion.div>
-                </div>
-              ))}
-            </motion.h2>
-          </div>
-
-          {help && (
-            <div className="kit-card border border-border/60 p-[1.25rem] flex flex-col gap-4 mt-auto">
-              {help.imageSrc && (
-                <div className="aspect-[16/9] overflow-hidden rounded-[var(--radius-image)] border border-border/40">
-                  <Media src={help.imageSrc} alt={help.imageAlt ?? ""} className="size-full object-cover" />
-                </div>
-              )}
-              <div className="flex flex-col gap-1">
-                {help.label && <span className="font-mono text-[length:var(--text-label)] uppercase text-accent">{help.label}</span>}
-                <h3 className="text-[length:var(--text-h3)] leading-tight">{help.title}</h3>
-                {help.description && <p className="text-[length:var(--text-small)] text-muted-foreground">{help.description}</p>}
-              </div>
-              <a href={help.cta.href} className="btn-primary self-start">
-                <p className="btn-label">{help.cta.text}</p>
-              </a>
-            </div>
+    <section aria-label={ariaLabel ?? [title, highlight].filter(Boolean).join(" ")} className={cn("relative py-[var(--section-space)] text-foreground", className)}>
+      <div className="mx-auto flex w-[var(--container)] flex-col items-center">
+        {tag && (
+          <motion.p
+            initial={reduce ? false : { opacity: 0, y: 24 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={HEADER_VIEW}
+            transition={SPRING}
+            className="rounded-full bg-secondary px-3.5 py-1 text-[length:var(--text-label)] leading-[1.5] text-secondary-foreground whitespace-nowrap"
+          >
+            {tag}
+          </motion.p>
+        )}
+        <MakroTitle
+          text={title}
+          highlight={highlight}
+          className="mt-5 max-w-[16em] text-center text-[length:var(--text-h1)] leading-[1.2] tracking-[var(--heading-tracking)]"
+        />
+        <div
+          className={cn(
+            "mt-[clamp(2.5rem,5vw,3.5rem)] grid w-full grid-cols-1 gap-2",
+            help && "lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]",
           )}
-        </div>
-
-        {/* Right Column: Hairline Accordion Index */}
-        <ul className="self-start border-t border-foreground/15 lg:col-span-7">
-          {items.map((item, index) => {
-            const isOpen = open === index;
-            return (
-              <li key={index} className="border-b border-foreground/15">
-                <button
-                  type="button"
-                  aria-expanded={isOpen}
-                  aria-controls={`${id}-${index}`}
-                  onClick={() => setOpen(isOpen ? null : index)}
-                  className="grid w-full grid-cols-[2.5rem_1fr_auto] items-baseline gap-x-[clamp(0.5rem,1.4vw,1.25rem)] py-[clamp(1.1rem,1.8vw,1.6rem)] text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/40 lg:grid-cols-[4rem_1fr_auto]"
+        >
+          <ul className={cn("flex min-w-0 flex-col gap-2", help && "lg:order-2")}>
+            {items.map((item, index) => {
+              const isOpen = open === index;
+              const panelId = `${baseId}-panel-${index}`;
+              const buttonId = `${baseId}-button-${index}`;
+              return (
+                <motion.li
+                  key={`${index}-${item.title}`}
+                  initial={reduce ? false : { opacity: 0, y: 48 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={ITEM_VIEW}
+                  transition={{ ...SPRING, delay: Math.min(index, 4) * 0.06 }}
+                  className="rounded-[var(--radius-image)] bg-card text-card-foreground"
                 >
-                  <p className="font-mono text-[length:var(--text-label)] leading-[1.5] text-accent font-semibold">{String(index + 1).padStart(2, "0")}</p>
-                  <h3 className="min-w-0 text-balance text-[length:var(--text-h3)] leading-[1.15] tracking-[-0.03em] [overflow-wrap:anywhere] font-[family-name:var(--font-heading)]">{item.title}</h3>
-                  <svg aria-hidden="true" viewBox="0 0 16 16" className="size-[clamp(0.875rem,1.2vw,1.125rem)] shrink-0 self-center transition-transform duration-300" fill="none" stroke="currentColor" strokeWidth="1.5">
-                    <path d="M8 2v12" className={cn("origin-center transition-transform duration-300", isOpen && "scale-y-0")} />
-                    <path d="M2 8h12" />
-                  </svg>
-                </button>
-                <AnimatePresence initial={false}>
-                  {isOpen && (
-                    <motion.div
-                      id={`${id}-${index}`}
-                      initial={reduce ? false : { height: 0 }}
-                      animate={{ height: "auto" }}
-                      exit={reduce ? undefined : { height: 0 }}
-                      transition={{ duration: base, ease }}
-                      className="overflow-hidden"
+                  <h3>
+                    <button
+                      id={buttonId}
+                      type="button"
+                      aria-expanded={isOpen}
+                      aria-controls={panelId}
+                      onClick={() => setOpen(isOpen ? null : index)}
+                      className="flex w-full cursor-pointer items-start justify-between gap-6 px-[clamp(1.25rem,2.6vw,2.25rem)] py-[clamp(1.25rem,2.2vw,1.75rem)] text-left text-[length:calc(var(--text-h3)*0.75)] leading-[1.4] tracking-[-0.02em] text-balance [overflow-wrap:anywhere]"
                     >
+                      {item.title}
+                      <Plus
+                        aria-hidden="true"
+                        strokeWidth={1.25}
+                        className={cn(
+                          "mt-[0.15em] size-6 shrink-0 text-muted-foreground transition-transform duration-[var(--dur-base)] ease-[var(--ease-out)]",
+                          isOpen && "rotate-45 text-foreground",
+                        )}
+                      />
+                    </button>
+                  </h3>
+                  <AnimatePresence initial={false}>
+                    {isOpen && (
                       <motion.div
-                        initial={reduce ? false : { opacity: 0, y: 12 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: base, ease }}
-                        className="pb-[clamp(1.1rem,1.8vw,1.6rem)] pl-[calc(2.5rem+clamp(0.5rem,1.4vw,1.25rem))] pr-[clamp(1rem,2vw,2rem)] lg:pl-[calc(4rem+clamp(0.5rem,1.4vw,1.25rem))]"
+                        id={panelId}
+                        role="region"
+                        aria-labelledby={buttonId}
+                        initial={reduce ? { opacity: 0 } : { height: 0, opacity: 0 }}
+                        animate={reduce ? { opacity: 1 } : { height: "auto", opacity: 1 }}
+                        exit={reduce ? { opacity: 0 } : { height: 0, opacity: 0 }}
+                        transition={OPEN_SPRING}
+                        className="overflow-hidden"
                       >
-                        <p className="max-w-[34em] text-[length:var(--text-body)] leading-[1.55] text-muted-foreground">
+                        <p className="max-w-[40em] px-[clamp(1.25rem,2.6vw,2.25rem)] pb-[clamp(1.25rem,2.2vw,1.75rem)] text-[length:var(--text-body-lg)] leading-[1.55] text-muted-foreground">
                           {item.description}
                         </p>
                       </motion.div>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </li>
-            );
-          })}
-        </ul>
+                    )}
+                  </AnimatePresence>
+                </motion.li>
+              );
+            })}
+          </ul>
+          {help && (
+            <motion.div
+              initial={reduce ? false : { opacity: 0, y: 48 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={ITEM_VIEW}
+              transition={{ ...SPRING, delay: 0.1 }}
+              className="flex min-w-0 flex-col gap-6 self-start rounded-[var(--radius-image)] bg-card text-card-foreground p-[clamp(1.25rem,2.2vw,1.75rem)] lg:sticky lg:top-24 lg:order-1"
+            >
+              <Media
+                src={help.imageSrc}
+                alt={help.imageAlt ?? ""}
+                aria-hidden={help.imageAlt ? undefined : true}
+                loading="lazy"
+                decoding="async"
+                className="aspect-[4/3] w-full rounded-[calc(var(--radius-image)*0.75)] object-cover lg:aspect-[4/5]"
+              />
+              <div className="flex flex-col items-start">
+                {help.label && (
+                  <p className="rounded-full bg-background px-3.5 py-1 text-[length:var(--text-label)] leading-[1.5] text-foreground whitespace-nowrap">{help.label}</p>
+                )}
+                <h3 className={cn("text-[length:calc(var(--text-h3)*0.75)] leading-[1.35] tracking-[-0.02em] text-balance [overflow-wrap:anywhere]", help.label && "mt-4")}>
+                  {help.title}
+                </h3>
+                {help.description && <p className="mt-3 text-[length:var(--text-body)] leading-[1.6] text-muted-foreground">{help.description}</p>}
+                <a href={help.cta.href} className="btn-primary mt-6">
+                  {help.cta.text}
+                </a>
+              </div>
+            </motion.div>
+          )}
+        </div>
       </div>
     </section>
   );
