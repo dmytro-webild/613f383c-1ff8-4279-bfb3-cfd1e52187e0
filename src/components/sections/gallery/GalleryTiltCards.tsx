@@ -89,7 +89,7 @@ const GalleryTiltCards = ({ tag, title, description, items, linkLabel = "Explore
         </div>
 
         <div className="mt-[clamp(2.5rem,5vw,3.5rem)] relative">
-          <CoverflowTeam items={coverflowItems} angle={36} flowStep={55} />
+          <CoverflowTeam items={coverflowItems} angle={36} flowStep={55} flowLoop={true} />
         </div>
 
         <div className="mt-8 flex justify-center">
