@@ -252,7 +252,7 @@ export default function CheckoutPage() {
 
               <div className="flex gap-4 items-start">
                 <div className="w-20 h-20 rounded-xl bg-muted overflow-hidden shrink-0">
-                  <img src="photo://laser light stage show futuristic concert crowd" alt={event.title} className="w-full h-full object-cover" />
+                  <img src="https://img.b2bpic.net/free-photo/close-up-recording-video-with-smartphone-concert_1153-7310.jpg" alt="Close up of recording video with smartphone during a concert" alt={event.title} className="w-full h-full object-cover" />
                 </div>
                 <div className="space-y-1">
                   <span className="text-[10px] font-mono uppercase text-accent">{event.category}</span>
