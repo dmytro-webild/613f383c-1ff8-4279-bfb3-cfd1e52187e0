@@ -1,16 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion, useInView, useReducedMotion } from "motion/react";
 import useEmblaCarousel from "embla-carousel-react";
-import { ArrowLeft, ArrowRight } from "lucide-react";
-import { motion, useMotionValue, useReducedMotion } from "motion/react";
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
-import BlurReveal from "@/components/kit/BlurReveal";
-import Media from "@/components/kit/Media";
-import { usePreloadImages } from "@/components/kit/kitMotion";
+import { useImageReady, useKitMotion, usePreloadImages } from "@/components/kit/kitMotion";
+import { MotionMedia } from "@/components/kit/Media";
 
 const cn = (...inputs: ClassValue[]) => twMerge(clsx(inputs));
-
-const pad = (n: number) => String(n).padStart(2, "0");
 
 type Stat = { label: string; value: string };
 
@@ -19,7 +15,7 @@ type Testimonial = {
   quote: string;
   name: string;
   role?: string;
-  imageSrc?: string;
+  imageSrc: string;
   imageAlt?: string;
   logoSrc?: string;
   logoAlt?: string;
@@ -36,138 +32,194 @@ type TestimonialSpotlightCarouselProps = {
   className?: string;
 };
 
+const Arrow = ({ flip }: { flip?: boolean }) => (
+  <svg viewBox="0 0 20 20" aria-hidden="true" className={cn("size-[18px]", flip && "rotate-180")} fill="none" stroke="currentColor" strokeWidth="1.5">
+    <path d="M4 10h12M10 4l6 6-6 6" />
+  </svg>
+);
+
 const TestimonialSpotlightCarousel = ({
-  tag = "Our Clients",
-  title = "Voices of Trust",
-  description,
+  tag = "",
+  title = "",
+  description = "",
   items = [],
   ariaLabel,
   className,
 }: TestimonialSpotlightCarouselProps) => {
   const reduce = useReducedMotion();
-  const [emblaRef, emblaApi] = useEmblaCarousel({ align: "start", containScroll: "trimSnaps", duration: reduce ? 0 : 30 });
+  const kit = useKitMotion();
+  const [emblaRef, emblaApi] = useEmblaCarousel({ align: "start", loop: items.length > 1, duration: 30 });
   const sectionRef = useRef<HTMLElement>(null);
   usePreloadImages(sectionRef, "150%");
-  const [canPrev, setCanPrev] = useState(false);
-  const [canNext, setCanNext] = useState(false);
   const [current, setCurrent] = useState(0);
-  const [snaps, setSnaps] = useState(items.length);
-  const progress = useMotionValue(0);
+  const portraitRef = useRef<HTMLDivElement>(null);
+  const portraitInView = useInView(portraitRef, { once: true, amount: 0.3 });
+  const portraitReady = useImageReady(portraitRef, portraitInView);
 
   const sync = useCallback(() => {
-    if (!emblaApi) return;
-    setCanPrev(emblaApi.canScrollPrev());
-    setCanNext(emblaApi.canScrollNext());
-    setCurrent(emblaApi.selectedScrollSnap());
-    setSnaps(emblaApi.scrollSnapList().length);
+    if (emblaApi) setCurrent(emblaApi.selectedScrollSnap());
   }, [emblaApi]);
-
-  const track = useCallback(() => {
-    if (!emblaApi) return;
-    const count = emblaApi.scrollSnapList().length;
-    progress.set(count > 1 ? Math.min(1, Math.max(0, emblaApi.scrollProgress())) : 1);
-  }, [emblaApi, progress]);
 
   useEffect(() => {
     if (!emblaApi) return;
     sync();
-    track();
-    emblaApi.on("select", sync).on("reInit", sync).on("scroll", track).on("reInit", track);
+    emblaApi.on("select", sync).on("reInit", sync);
     return () => {
-      emblaApi.off("select", sync).off("reInit", sync).off("scroll", track).off("reInit", track);
+      emblaApi.off("select", sync).off("reInit", sync);
     };
-  }, [emblaApi, sync, track]);
+  }, [emblaApi, sync]);
+
+  const words = title.trim().split(/\s+/).filter(Boolean);
+  const steps = Math.max(1, tag.length);
+  const typed = steps * 0.02;
+  const active = items[current] ?? items[0];
+  const pad = (n: number) => String(n).padStart(2, "0");
+
+  if (!items.length) return null;
 
   return (
-    <section ref={sectionRef} aria-label={ariaLabel ?? title} className={cn("relative py-[var(--section-space)]", className)}>
-      <div className="kit-card mx-auto flex w-[var(--container)] flex-col gap-[clamp(1.5rem,3vw,3rem)] p-[1.375rem] lg:p-8">
-        <div className="flex flex-col gap-4">
-          {tag && (
-            <BlurReveal as="p" className="font-mono text-[length:var(--text-label)] uppercase tracking-[var(--label-tracking)] text-accent-violet">
-              [ {tag} ]
-            </BlurReveal>
+    <section ref={sectionRef} aria-label={ariaLabel ?? title ?? "Testimonials"} className={cn("relative py-[var(--section-space)] text-foreground", className)}>
+      <div className="kit-glass mx-auto flex w-[var(--container)] flex-col p-[1.375rem] lg:p-[clamp(2rem,3.5vw,3.5rem)]">
+        {tag && (
+          <div className="flex items-center gap-[14px] font-mono text-[length:var(--text-label)] uppercase leading-[1.5] text-accent">
+            <motion.p
+              initial={reduce ? false : { clipPath: "inset(0 100% 0 0)" }}
+              whileInView={{ clipPath: "inset(0 0% 0 0)" }}
+              viewport={{ once: true }}
+              transition={{ duration: typed, ease: (t: number) => Math.floor(t * steps) / steps }}
+              className="whitespace-nowrap"
+            >
+              {tag}
+            </motion.p>
+          </div>
+        )}
+
+        <div className="mt-[1.5rem] flex flex-col gap-[1rem] lg:mt-[2rem] lg:flex-row lg:items-end lg:justify-between">
+          {words.length > 0 && (
+            <h2 aria-label={title} className="max-w-[14em] text-balance text-[length:var(--text-h2)] leading-none tracking-[-0.045em]">
+              {words.map((word, i) => (
+                <div key={i} aria-hidden="true" className="mr-[0.25em] -mb-[0.15em] inline-block overflow-hidden pb-[0.15em] align-top last:mr-0">
+                  <motion.div
+                    initial={reduce ? false : { y: "110%" }}
+                    whileInView={{ y: "0%" }}
+                    viewport={{ once: true }}
+                    transition={{ duration: kit.slow, ease: kit.ease, delay: typed * 0.5 + i * 0.04 }}
+                  >
+                    {word}
+                  </motion.div>
+                </div>
+              ))}
+            </h2>
           )}
-          <BlurReveal as="h2" words={title} delay={0.05} className="max-w-[20ch] text-balance text-[length:var(--text-h1)] font-light" />
           {description && (
-            <BlurReveal as="p" delay={0.15} className="max-w-[28rem] text-balance text-[length:var(--text-body)] leading-[1.45] text-muted-foreground">
-              {description}
-            </BlurReveal>
+            <p className="max-w-[30rem] text-[length:var(--text-body)] text-muted-foreground">{description}</p>
           )}
         </div>
 
-        <div className="flex flex-col gap-6">
-          <div ref={emblaRef} className="overflow-hidden">
-            <div className="flex">
-              {items.map((item, index) => (
-                <BlurReveal
-                  key={index}
-                  as="article"
-                  delay={Math.min(index, 2) * 0.1}
-                  className={cn(
-                    "flex min-w-0 shrink-0 grow-0 basis-[90%] flex-col gap-6 border-l border-border px-[clamp(1.25rem,2.5vw,2.5rem)] first:border-l-0 first:pl-0 md:basis-1/2",
-                    items.length > 2 && "lg:basis-1/3",
-                  )}
-                >
-                  <div className="flex items-center justify-between gap-4 font-mono text-[length:var(--text-label)]">
-                    <p aria-hidden="true" className="whitespace-nowrap">{`[ ${pad(index + 1)} ]`}</p>
-                    <p className="text-accent-orange font-medium">{item.company}</p>
+        <div className="mt-[clamp(1.5rem,3vw,3rem)] grid grid-cols-1 gap-[1.5rem] lg:grid-cols-[clamp(12rem,19.5vw,17.5rem)_minmax(0,1fr)] lg:gap-[clamp(3rem,5vw,5rem)] lg:items-center">
+
+          {/* Left Column: Portrait & Stats */}
+          <div className="flex flex-col gap-4">
+            <motion.div ref={portraitRef} initial="hidden" animate={portraitInView && portraitReady ? "shown" : "hidden"} className="w-[clamp(8.75rem,36vw,12rem)] lg:w-full">
+              <motion.div
+                variants={reduce ? undefined : { hidden: { opacity: 0, scale: 0.95 }, shown: { opacity: 1, scale: 1 } }}
+                transition={{ duration: kit.slow, ease: kit.ease }}
+                className="relative aspect-square w-full overflow-hidden rounded-[var(--radius-card)] border border-border/60"
+              >
+                <AnimatePresence initial={false} mode="wait">
+                  <motion.div
+                    key={current}
+                    initial={reduce ? false : { opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: kit.base }}
+                    className="absolute inset-0"
+                  >
+                    <MotionMedia
+                      src={active.imageSrc}
+                      alt={active.imageAlt ?? active.name}
+                      loading="eager"
+                      decoding="async"
+                      className="size-full object-cover"
+                    />
+                  </motion.div>
+                </AnimatePresence>
+              </motion.div>
+            </motion.div>
+
+            {active.stats && active.stats.length > 0 && (
+              <div className="grid grid-cols-2 gap-3 pt-2">
+                {active.stats.map((stat, s) => (
+                  <div key={s} className="kit-card p-3 flex flex-col gap-0.5 border border-border/50">
+                    <span className="font-mono text-[0.6875rem] uppercase text-muted-foreground">{stat.label}</span>
+                    <span className="font-[family-name:var(--font-heading)] text-[length:var(--text-body-lg)] text-accent">{stat.value}</span>
                   </div>
-
-                  <blockquote className="text-balance text-[length:var(--text-h3)] font-light leading-[1.3] [overflow-wrap:anywhere]">{`“${item.quote}”`}</blockquote>
-
-                  {item.stats && item.stats.length > 0 && (
-                    <div className="grid grid-cols-2 gap-3 border-y border-border/70 py-3 font-mono text-[length:var(--text-small)]">
-                      {item.stats.map((stat, i) => (
-                        <div key={i} className="flex flex-col gap-0.5">
-                          <span className="text-[10px] text-muted-foreground uppercase">{stat.label}</span>
-                          <span className="text-accent-violet font-semibold">{stat.value}</span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-
-                  <div className="mt-auto flex items-center gap-4 border-t border-border pt-4">
-                    {item.imageSrc && (
-                      <div className="relative isolate size-11 shrink-0 overflow-hidden bg-muted border border-border">
-                        <Media src={item.imageSrc} alt={item.imageAlt ?? item.name} loading="lazy" decoding="async" className="absolute inset-0 size-full object-cover grayscale brightness-90 contrast-[1.2]" />
-                      </div>
-                    )}
-                    <div className="flex min-w-0 flex-col gap-0.5">
-                      <p className="text-[length:var(--text-body)] font-medium [overflow-wrap:anywhere]">{item.name}</p>
-                      {item.role && <p className="text-[length:var(--text-small)] text-muted-foreground [overflow-wrap:anywhere]">{item.role}</p>}
-                    </div>
-                  </div>
-                </BlurReveal>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
           </div>
 
-          <div className="flex items-center gap-6 border-t border-border pt-4">
-            <p aria-hidden="true" className="whitespace-nowrap font-mono text-[length:var(--text-label)] tabular-nums">{`${pad(current + 1)} / ${pad(snaps)}`}</p>
-            <div aria-hidden="true" className="relative h-px min-w-0 flex-1 bg-border">
-              <motion.div style={{ scaleX: progress }} className="absolute inset-0 origin-left bg-accent-violet will-change-transform" />
+          {/* Right Column: Quote & Author */}
+          <div ref={emblaRef} className="min-w-0 cursor-grab overflow-hidden active:cursor-grabbing">
+            <div className="flex">
+              {items.map((item, index) => {
+                const on = index === current;
+                const lines = item.quote.trim().split(/\s+/);
+                return (
+                  <figure key={index} aria-roledescription="slide" aria-label={`${index + 1} of ${items.length}`} className="min-w-0 shrink-0 grow-0 basis-full flex flex-col justify-between">
+                    <div>
+                      <span className="font-mono text-[length:var(--text-label)] uppercase text-accent mb-3 block">{item.company}</span>
+                      <blockquote aria-label={item.quote} className="text-balance text-[length:clamp(1.375rem,0.9rem+1.9vw,2.25rem)] leading-[1.2] tracking-[-0.035em] font-[family-name:var(--font-heading)]">
+                        {lines.map((word, i) => (
+                          <div key={i} aria-hidden="true" className="mr-[0.25em] -mb-[0.15em] inline-block overflow-hidden pb-[0.15em] align-top last:mr-0">
+                            <motion.div
+                              initial={false}
+                              animate={reduce || on ? { y: "0%" } : { y: "-110%" }}
+                              transition={{ duration: on ? kit.base : kit.fast, ease: kit.ease, delay: on ? 0.15 + i * 0.012 : 0 }}
+                            >
+                              {word}
+                            </motion.div>
+                          </div>
+                        ))}
+                      </blockquote>
+                    </div>
+
+                    <figcaption className="mt-[2rem] flex flex-col gap-[2px]">
+                      <p className="text-[length:var(--text-body-lg)] leading-[1.4] font-medium">{item.name}</p>
+                      {item.role && <p className="font-mono text-[length:var(--text-label)] uppercase leading-[1.5] text-muted-foreground">{item.role}</p>}
+                    </figcaption>
+                  </figure>
+                );
+              })}
             </div>
-            <div className="flex shrink-0 items-center gap-1.5">
+          </div>
+        </div>
+
+        {/* Footer Carousel Controls */}
+        <div className="mt-[2rem] flex items-center justify-between gap-6 border-t border-border/60 pt-[20px]">
+          <p className="whitespace-nowrap font-mono text-[length:var(--text-label)] leading-[1.5]">
+            {pad(current + 1)} / {pad(items.length)}
+          </p>
+          {items.length > 1 && (
+            <div className="flex gap-[12px]">
               <button
                 type="button"
                 aria-label="Previous testimonial"
-                disabled={!canPrev}
                 onClick={() => emblaApi?.scrollPrev()}
-                className="flex size-10 cursor-pointer items-center justify-center border border-border transition-colors duration-300 hover:bg-foreground hover:text-background disabled:cursor-default disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-foreground"
+                className="flex size-[44px] items-center justify-center rounded-full border border-foreground/30 transition-colors duration-300 hover:border-foreground hover:bg-foreground hover:text-background"
               >
-                <ArrowLeft className="size-4" strokeWidth={1.4} />
+                <Arrow flip />
               </button>
               <button
                 type="button"
                 aria-label="Next testimonial"
-                disabled={!canNext}
                 onClick={() => emblaApi?.scrollNext()}
-                className="flex size-10 cursor-pointer items-center justify-center border border-border transition-colors duration-300 hover:bg-foreground hover:text-background disabled:cursor-default disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-foreground"
+                className="flex size-[44px] items-center justify-center rounded-full border border-foreground/30 transition-colors duration-300 hover:border-foreground hover:bg-foreground hover:text-background"
               >
-                <ArrowRight className="size-4" strokeWidth={1.4} />
+                <Arrow />
               </button>
             </div>
-          </div>
+          )}
         </div>
       </div>
     </section>

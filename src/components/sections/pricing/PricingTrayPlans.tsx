@@ -1,10 +1,10 @@
+import { Fragment } from "react";
+import { motion, useReducedMotion } from "motion/react";
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
-import BlurReveal from "@/components/kit/BlurReveal";
+import { useKitMotion } from "@/components/kit/kitMotion";
 
 const cn = (...inputs: ClassValue[]) => twMerge(clsx(inputs));
-
-const pad = (n: number) => String(n).padStart(2, "0");
 
 type Plan = {
   name: string;
@@ -34,107 +34,158 @@ type PricingTrayPlansProps = {
   enterprise?: Enterprise;
   ariaLabel?: string;
   className?: string;
-  onOpenCheckout?: () => void;
 };
 
 const PricingTrayPlans = ({
-  tag = "Ticketing Models",
-  title = "Transparent Access",
+  tag = "",
+  title,
   highlight,
-  description,
+  description = "",
   items = [],
   enterprise,
   ariaLabel,
   className,
-  onOpenCheckout,
 }: PricingTrayPlansProps) => {
-  const displayTitle = highlight ? `${title} ${highlight}` : title;
+  const reduce = !!useReducedMotion();
+  const kit = useKitMotion();
+  const fullTitle = [title, highlight].filter(Boolean).join(" ");
+  const words = fullTitle ? fullTitle.split(/\s+/) : [];
+  const labelSteps = tag.length;
 
   return (
-    <section aria-label={ariaLabel ?? displayTitle} className={cn("relative py-[var(--section-space)] text-foreground", className)}>
-      <div className="mx-auto flex w-[var(--container)] flex-col gap-[clamp(1.5rem,3vw,3rem)] border border-border bg-[color-mix(in_srgb,var(--background)_85%,transparent)] p-[1.375rem] backdrop-blur-[14px] lg:p-8">
-        <div className="flex flex-col gap-4">
-          {tag && (
-            <BlurReveal as="p" className="font-mono text-[length:var(--text-label)] uppercase tracking-[var(--label-tracking)] text-accent-violet">
-              [ {tag} ]
-            </BlurReveal>
-          )}
-          <BlurReveal as="h2" words={displayTitle} delay={0.05} className="max-w-[20ch] text-balance text-[length:var(--text-h1)] font-light" />
-          {description && (
-            <BlurReveal as="p" delay={0.15} className="max-w-[28rem] text-balance text-[length:var(--text-body)] leading-[1.45] text-muted-foreground">
-              {description}
-            </BlurReveal>
-          )}
-        </div>
-
-        <div className="grid grid-cols-1 gap-1.5 md:grid-cols-2 lg:grid-cols-3">
-          {items.map((item, index) => (
-            <BlurReveal
-              key={index}
-              as="article"
-              delay={(index % 3) * 0.1}
-              className={cn(
-                "flex h-full flex-col gap-6 border border-border bg-[color-mix(in_srgb,var(--foreground)_3%,transparent)] p-[1.375rem] lg:p-8",
-                item.highlighted && "border-accent-violet/60 bg-[color-mix(in_srgb,var(--foreground)_5%,transparent)]",
-              )}
+    <section
+      aria-label={ariaLabel ?? fullTitle ?? "Pricing"}
+      className={cn("relative py-[var(--section-space)] text-foreground", className)}
+    >
+      <div className="kit-glass mx-auto flex w-[var(--container)] flex-col p-[1.375rem] lg:p-[clamp(2rem,3vw,3rem)]">
+        {tag && (
+          <div className="flex items-center gap-[0.875rem]">
+            <motion.p
+              initial={reduce ? false : { clipPath: "inset(0% 100% 0% 0%)" }}
+              whileInView={{ clipPath: "inset(0% 0% 0% 0%)" }}
+              viewport={{ once: true }}
+              transition={{ duration: labelSteps * 0.02, ease: (t: number) => Math.ceil(t * labelSteps) / labelSteps }}
+              className="whitespace-nowrap font-mono text-[length:var(--text-label)] uppercase leading-[1.5] text-accent"
             >
-              <div className="flex items-baseline justify-between gap-4">
-                <h3 className="min-w-0 text-[length:var(--text-h3)] font-light [overflow-wrap:anywhere]">{item.name}</h3>
-                <p className="shrink-0 whitespace-nowrap font-mono text-[length:var(--text-label)] text-muted-foreground">{`[ ${pad(index + 1)} ]`}</p>
-              </div>
+              {tag}
+            </motion.p>
+          </div>
+        )}
 
-              {item.price && (
-                <div className="flex flex-col gap-1.5 border-l border-accent-violet pl-3.5">
-                  <p className="whitespace-nowrap text-[length:var(--text-h2)] font-light leading-[1] tracking-[-0.035em] tabular-nums text-foreground">{item.price}</p>
-                  {item.period && <p className="whitespace-nowrap text-[length:var(--text-small)] text-muted-foreground">{item.period}</p>}
-                </div>
-              )}
-
-              {item.description && <p className="text-balance text-[length:var(--text-body)] leading-[1.45] text-muted-foreground">{item.description}</p>}
-
-              {item.features && item.features.length > 0 && (
-                <ul className="flex flex-col border-t border-border mt-auto">
-                  {item.features.map((feature, featureIndex) => (
-                    <li key={featureIndex} className="flex items-start gap-3 border-b border-border py-3 text-[length:var(--text-small)] leading-[1.45]">
-                      <svg viewBox="0 0 22 22" aria-hidden="true" className="mt-[0.2em] size-3 shrink-0 text-accent-violet">
-                        <path d="M11 2v18M2 11h18" stroke="currentColor" strokeWidth="1.4" fill="none" />
-                      </svg>
-                      <p className="min-w-0">{feature}</p>
-                    </li>
-                  ))}
-                </ul>
-              )}
-
-              {onOpenCheckout ? (
-                <button onClick={onOpenCheckout} className="btn-primary mt-4 w-full justify-center cursor-pointer">
-                  {item.cta.text}
-                </button>
-              ) : (
-                <a href={item.cta.href} className="btn-primary mt-4 w-full justify-center">
-                  {item.cta.text}
-                </a>
-              )}
-            </BlurReveal>
-          ))}
-        </div>
-
-        {enterprise && (
-          <div className="mt-4 flex flex-col gap-6 border border-border bg-[color-mix(in_srgb,var(--foreground)_3%,transparent)] p-[1.375rem] lg:flex-row lg:items-center lg:justify-between lg:p-8">
-            <div className="flex flex-col gap-2">
-              {enterprise.label && <p className="font-mono text-[length:var(--text-label)] uppercase text-accent-orange">[ {enterprise.label} ]</p>}
-              <h3 className="text-[length:var(--text-h3)] font-light text-foreground">{enterprise.title}</h3>
-              {enterprise.description && <p className="max-w-[32rem] text-[length:var(--text-body)] text-muted-foreground">{enterprise.description}</p>}
-            </div>
-            {onOpenCheckout ? (
-              <button onClick={onOpenCheckout} className="btn-primary shrink-0 justify-center cursor-pointer">
-                {enterprise.cta.text}
-              </button>
-            ) : (
-              <a href={enterprise.cta.href} className="btn-primary shrink-0 justify-center">
-                {enterprise.cta.text}
-              </a>
+        <div className="mt-[1.5rem] lg:mt-[2rem]">
+          <div className="flex min-w-0 flex-col gap-[1.25rem] lg:flex-row lg:items-end lg:justify-between lg:gap-[3rem]">
+            <h2 className="max-w-[12em] text-balance text-[length:var(--text-h2)] [overflow-wrap:anywhere]">
+              {words.map((word, i) => (
+                <Fragment key={i}>
+                  <div className="-mb-[0.15em] inline-block overflow-hidden pb-[0.15em] align-bottom">
+                    <motion.div
+                      initial={reduce ? false : { y: "110%" }}
+                      whileInView={{ y: "0%" }}
+                      viewport={{ once: true }}
+                      transition={{ duration: kit.base, ease: kit.ease, delay: labelSteps * 0.02 + i * 0.04 }}
+                      className="inline-block"
+                    >
+                      {word}
+                    </motion.div>
+                  </div>
+                  {i < words.length - 1 && " "}
+                </Fragment>
+              ))}
+            </h2>
+            {description && (
+              <motion.p
+                initial={reduce ? false : { opacity: 0, y: "1rem" }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ duration: kit.base, ease: kit.ease, delay: 0.2 }}
+                className="max-w-[34rem] text-balance text-[length:var(--text-body)] leading-[1.5] text-muted-foreground"
+              >
+                {description}
+              </motion.p>
             )}
           </div>
+        </div>
+
+        <ul className="mt-[clamp(1.5rem,3vw,3rem)] grid grid-cols-1 gap-[0.75rem] lg:grid-cols-[repeat(auto-fit,minmax(16rem,1fr))] lg:gap-[1rem]">
+          {items.map((item, index) => (
+            <motion.li
+              key={`${index}-${item.name}`}
+              initial={reduce ? false : "hide"}
+              whileInView="show"
+              viewport={{ once: true }}
+              className="h-full"
+            >
+              <motion.div
+                variants={{
+                  hide: { opacity: 0, y: 24 },
+                  show: { opacity: 1, y: 0, transition: { duration: kit.slow, ease: kit.ease, delay: index * 0.08 } },
+                }}
+                className={cn(
+                  "kit-card flex h-full flex-col p-[clamp(1.25rem,1.8vw,1.5rem)] border border-border/60",
+                  item.highlighted && "border-accent/80 bg-[var(--accent-glass)] text-accent-foreground"
+                )}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-balance text-[length:var(--text-h3)] leading-[1.1] [overflow-wrap:anywhere] font-[family-name:var(--font-heading)]">{item.name}</h3>
+                  {item.highlighted && (
+                    <span className="font-mono text-[0.6875rem] uppercase tracking-wider px-2 py-0.5 rounded-full bg-accent text-accent-foreground font-semibold">
+                      Featured
+                    </span>
+                  )}
+                </div>
+                {item.description && <p className="mt-[0.75rem] text-[length:var(--text-small)] leading-[1.5] opacity-80">{item.description}</p>}
+                
+                <div className="mt-[clamp(1.5rem,2.5vw,2.5rem)] flex flex-col gap-1">
+                  {item.note && <p className="font-mono text-[length:0.75rem] uppercase opacity-70">{item.note}</p>}
+                  <p className="whitespace-nowrap text-[length:min(var(--text-h2),16cqi)] leading-[1] tracking-[var(--heading-tracking)] font-[family-name:var(--font-heading)]">{item.price}</p>
+                  {item.period && <p className="font-mono text-[length:var(--text-label)] uppercase leading-[1.5] opacity-70">{item.period}</p>}
+                </div>
+
+                {item.features && item.features.length > 0 && (
+                  <ul className="mt-[clamp(1.5rem,2vw,2rem)] flex flex-col gap-[0.75rem] border-t border-current/15 pt-[1.25rem]">
+                    {item.features.map((feature, f) => (
+                      <li key={f} className="flex items-start gap-2 text-[length:var(--text-small)] leading-[1.4]">
+                        <span className="text-accent shrink-0 font-bold">•</span>
+                        <span className="opacity-90">{feature}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+
+                <div className="mt-auto pt-[clamp(1.5rem,2.5vw,2rem)]">
+                  <a href={item.cta.href} className={cn(item.highlighted ? "btn-primary" : "btn-secondary", "w-full justify-between")}>
+                    <p className="btn-label">{item.cta.text}</p>
+                    <svg aria-hidden="true" viewBox="0 0 12 12" className="size-[0.75rem]" fill="none" stroke="currentColor" strokeWidth="1.3">
+                      <path d="M1 11L11 1M11 1H3M11 1V9" />
+                    </svg>
+                  </a>
+                </div>
+              </motion.div>
+            </motion.li>
+          ))}
+        </ul>
+
+        {enterprise && (
+          <motion.div
+            initial={reduce ? false : { opacity: 0, y: 24 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: kit.slow, ease: kit.ease, delay: 0.3 }}
+            className="mt-[1.5rem] kit-card border border-border/80 p-[clamp(1.25rem,2vw,2rem)] flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between"
+          >
+            <div className="flex flex-col gap-1">
+              {enterprise.label && (
+                <span className="font-mono text-[length:var(--text-label)] uppercase text-accent">{enterprise.label}</span>
+              )}
+              <h3 className="text-[length:var(--text-h3)] leading-tight">{enterprise.title}</h3>
+              {enterprise.description && (
+                <p className="max-w-[36rem] text-[length:var(--text-small)] text-muted-foreground">{enterprise.description}</p>
+              )}
+            </div>
+            <a href={enterprise.cta.href} className="btn-primary self-start lg:self-center shrink-0">
+              <p className="btn-label">{enterprise.cta.text}</p>
+            </a>
+          </motion.div>
         )}
       </div>
     </section>

@@ -1,7 +1,8 @@
 import { useId, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
-import BlurReveal from "@/components/kit/BlurReveal";
+import { useKitMotion } from "@/components/kit/kitMotion";
 import Media from "@/components/kit/Media";
 
 const cn = (...inputs: ClassValue[]) => twMerge(clsx(inputs));
@@ -27,85 +28,131 @@ type FaqTrayAccordionProps = {
   className?: string;
 };
 
-const STAR = "M11 2v18M2 11h18M4.6 4.6l12.8 12.8M17.4 4.6 4.6 17.4";
-
 const FaqTrayAccordion = ({
-  tag = "Support Center",
-  title = "Frequently Asked",
-  highlight = "Questions",
+  tag = "",
+  title,
+  highlight,
   items = [],
   help,
   ariaLabel,
   className,
 }: FaqTrayAccordionProps) => {
   const [open, setOpen] = useState<number | null>(0);
+  const reduce = useReducedMotion();
+  const { ease, base, slow } = useKitMotion();
   const id = useId();
-  const fullTitle = highlight ? `${title} ${highlight}` : title;
+
+  const fullTitle = [title, highlight].filter(Boolean).join(" ");
+  const typing = (tag?.length ?? 0) * 0.02;
+  const words = fullTitle ? fullTitle.trim().split(/\s+/) : [];
 
   return (
-    <section aria-label={ariaLabel ?? fullTitle} className={cn("relative py-[var(--section-space)]", className)}>
-      <div className="kit-card mx-auto flex w-[var(--container)] flex-col gap-[clamp(1.5rem,3vw,3rem)] p-[1.375rem] lg:p-8">
-        <div className="flex flex-col gap-4">
-          <div className="flex items-center gap-3">
-            <svg viewBox="0 0 22 22" aria-hidden="true" className="size-[1.125rem] text-accent-violet">
-              <path d={STAR} stroke="currentColor" strokeWidth="1.4" fill="none" />
-            </svg>
-            {tag && <p className="font-mono text-[length:var(--text-label)] uppercase tracking-[var(--label-tracking)] text-accent-violet">[ {tag} ]</p>}
+    <section
+      aria-label={ariaLabel ?? fullTitle ?? "FAQ"}
+      className={cn("relative py-[var(--section-space)] text-foreground", className)}
+    >
+      <div className="kit-glass mx-auto grid w-[var(--container)] gap-[clamp(1.5rem,3vw,3rem)] p-[1.375rem] lg:grid-cols-12 lg:gap-[var(--gap)] lg:p-[clamp(2rem,3.5vw,3.5rem)]">
+        
+        {/* Left Column: Heading & Optional Help Box */}
+        <div className="flex flex-col gap-6 lg:col-span-5">
+          <div>
+            {tag && (
+              <div className="flex flex-wrap items-center gap-x-[14px] gap-y-1 font-mono text-[length:var(--text-label)] uppercase leading-[1.5] tracking-[var(--label-tracking)] text-accent">
+                <motion.p
+                  initial={reduce ? false : { clipPath: "inset(0 100% 0 0)" }}
+                  whileInView={{ clipPath: "inset(0 0% 0 0)" }}
+                  viewport={{ once: true }}
+                  transition={{ duration: typing, ease: "linear" }}
+                  className="whitespace-nowrap"
+                >
+                  {tag}
+                </motion.p>
+              </div>
+            )}
+            <motion.h2
+              aria-label={fullTitle}
+              initial={reduce ? false : "hidden"}
+              whileInView="show"
+              viewport={{ once: true }}
+              transition={{ staggerChildren: 0.04, delayChildren: 0.15 }}
+              className="mt-4 max-w-[12em] text-[length:var(--text-h2)] leading-[1.05] tracking-[-0.04em]"
+            >
+              {words.map((word, index) => (
+                <div key={index} aria-hidden="true" className={cn("-mb-[0.15em] inline-block overflow-hidden pb-[0.15em] align-top", index < words.length - 1 && "mr-[0.25em]")}>
+                  <motion.div variants={{ hidden: { y: "110%" }, show: { y: "0%" } }} transition={{ duration: slow, ease }} className="inline-block">
+                    {word}
+                  </motion.div>
+                </div>
+              ))}
+            </motion.h2>
           </div>
-          <BlurReveal as="h2" words={fullTitle} delay={0.05} className="max-w-[20ch] text-balance text-[length:var(--text-h1)] font-light" />
-        </div>
-
-        <div className={cn("grid w-full grid-cols-1 gap-8", help && "lg:grid-cols-[minmax(0,1fr)_minmax(0,340px)]")}>
-          <ul className="w-full">
-            {items.map((item, i) => {
-              const expanded = open === i;
-              return (
-                <li key={i} className="border-b border-border first:border-t">
-                  <button
-                    type="button"
-                    id={`${id}-q${i}`}
-                    aria-expanded={expanded}
-                    aria-controls={`${id}-a${i}`}
-                    onClick={() => setOpen(expanded ? null : i)}
-                    className="flex w-full cursor-pointer items-center justify-between gap-5 py-5 text-left text-[length:var(--text-label)] uppercase tracking-[0.03em] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-foreground font-mono"
-                  >
-                    <p className="text-balance font-mono text-foreground font-medium">{item.title}</p>
-                    <div aria-hidden="true" className="relative size-3 flex-none text-accent-violet">
-                      <div className="absolute inset-x-0 top-1/2 h-px bg-current" />
-                      <div className={cn("absolute inset-x-0 top-1/2 h-px bg-current transition-transform duration-[400ms] ease-[var(--ease-out)]", expanded ? "rotate-0" : "rotate-90")} />
-                    </div>
-                  </button>
-                  <div
-                    id={`${id}-a${i}`}
-                    role="region"
-                    aria-labelledby={`${id}-q${i}`}
-                    className={cn("grid transition-[grid-template-rows] duration-500 ease-[var(--ease-out)]", expanded ? "grid-rows-[1fr]" : "grid-rows-[0fr]")}
-                  >
-                    <p className={cn("max-w-[36rem] overflow-hidden text-[length:var(--text-small)] leading-[1.6] text-muted-foreground", expanded && "pb-5")}>
-                      {item.description}
-                    </p>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
 
           {help && (
-            <div className="flex flex-col gap-4 border border-border bg-[color-mix(in_srgb,var(--foreground)_3%,transparent)] p-6 self-start">
+            <div className="kit-card border border-border/60 p-[1.25rem] flex flex-col gap-4 mt-auto">
               {help.imageSrc && (
-                <div className="relative aspect-[4/3] w-full overflow-hidden bg-muted border border-border">
-                  <Media src={help.imageSrc} alt={help.imageAlt ?? help.title} loading="lazy" decoding="async" className="absolute inset-0 size-full object-cover grayscale brightness-90" />
+                <div className="aspect-[16/9] overflow-hidden rounded-[var(--radius-image)] border border-border/40">
+                  <Media src={help.imageSrc} alt={help.imageAlt ?? ""} className="size-full object-cover" />
                 </div>
               )}
-              {help.label && <p className="font-mono text-[length:var(--text-label)] uppercase text-accent-orange">[ {help.label} ]</p>}
-              <h3 className="text-[length:var(--text-h3)] font-light leading-snug">{help.title}</h3>
-              {help.description && <p className="text-[length:var(--text-small)] text-muted-foreground leading-relaxed">{help.description}</p>}
-              <a href={help.cta.href} className="btn-primary mt-2 w-full justify-center text-[length:var(--text-small)]">
-                {help.cta.text}
+              <div className="flex flex-col gap-1">
+                {help.label && <span className="font-mono text-[length:var(--text-label)] uppercase text-accent">{help.label}</span>}
+                <h3 className="text-[length:var(--text-h3)] leading-tight">{help.title}</h3>
+                {help.description && <p className="text-[length:var(--text-small)] text-muted-foreground">{help.description}</p>}
+              </div>
+              <a href={help.cta.href} className="btn-primary self-start">
+                <p className="btn-label">{help.cta.text}</p>
               </a>
             </div>
           )}
         </div>
+
+        {/* Right Column: Hairline Accordion Index */}
+        <ul className="self-start border-t border-foreground/15 lg:col-span-7">
+          {items.map((item, index) => {
+            const isOpen = open === index;
+            return (
+              <li key={index} className="border-b border-foreground/15">
+                <button
+                  type="button"
+                  aria-expanded={isOpen}
+                  aria-controls={`${id}-${index}`}
+                  onClick={() => setOpen(isOpen ? null : index)}
+                  className="grid w-full grid-cols-[2.5rem_1fr_auto] items-baseline gap-x-[clamp(0.5rem,1.4vw,1.25rem)] py-[clamp(1.1rem,1.8vw,1.6rem)] text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/40 lg:grid-cols-[4rem_1fr_auto]"
+                >
+                  <p className="font-mono text-[length:var(--text-label)] leading-[1.5] text-accent font-semibold">{String(index + 1).padStart(2, "0")}</p>
+                  <h3 className="min-w-0 text-balance text-[length:var(--text-h3)] leading-[1.15] tracking-[-0.03em] [overflow-wrap:anywhere] font-[family-name:var(--font-heading)]">{item.title}</h3>
+                  <svg aria-hidden="true" viewBox="0 0 16 16" className="size-[clamp(0.875rem,1.2vw,1.125rem)] shrink-0 self-center transition-transform duration-300" fill="none" stroke="currentColor" strokeWidth="1.5">
+                    <path d="M8 2v12" className={cn("origin-center transition-transform duration-300", isOpen && "scale-y-0")} />
+                    <path d="M2 8h12" />
+                  </svg>
+                </button>
+                <AnimatePresence initial={false}>
+                  {isOpen && (
+                    <motion.div
+                      id={`${id}-${index}`}
+                      initial={reduce ? false : { height: 0 }}
+                      animate={{ height: "auto" }}
+                      exit={reduce ? undefined : { height: 0 }}
+                      transition={{ duration: base, ease }}
+                      className="overflow-hidden"
+                    >
+                      <motion.div
+                        initial={reduce ? false : { opacity: 0, y: 12 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: base, ease }}
+                        className="pb-[clamp(1.1rem,1.8vw,1.6rem)] pl-[calc(2.5rem+clamp(0.5rem,1.4vw,1.25rem))] pr-[clamp(1rem,2vw,2rem)] lg:pl-[calc(4rem+clamp(0.5rem,1.4vw,1.25rem))]"
+                      >
+                        <p className="max-w-[34em] text-[length:var(--text-body)] leading-[1.55] text-muted-foreground">
+                          {item.description}
+                        </p>
+                      </motion.div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </li>
+            );
+          })}
+        </ul>
       </div>
     </section>
   );
