@@ -6,7 +6,7 @@ import TestimonialSpotlightCarousel from "@/components/sections/testimonial/Test
 import FaqTrayAccordion from "@/components/sections/faq/FaqTrayAccordion";
 import ContactDarkFormCard from "@/components/sections/contact/ContactDarkFormCard";
 import ScrollToneBackdrop from "@/components/kit/ScrollToneBackdrop";
-import DroppingCardsLoader from "@/components/library/osmo/loaders/DroppingCardsLoader";
+import DroppingCardsLoader from "@/components/loaders/DroppingCardsLoader";
 
 export default function HomePage() {
   return (
@@ -17,11 +17,26 @@ export default function HomePage() {
 
       <DroppingCardsLoader
         images={[
-          "https://img.b2bpic.net/free-photo/portrait-person-autism-day-awareness-collage-style_23-2151355256.jpg",
-          "https://img.b2bpic.net/free-photo/happy-girl_23-2147635295.jpg",
-          "https://img.b2bpic.net/free-photo/smiley-dj-woman-controlling-atmosphere_23-2148325418.jpg",
-          "https://img.b2bpic.net/free-photo/girl-walking-through-amusement-park_1157-16824.jpg",
-          "https://img.b2bpic.net/free-photo/3d-geometric-abstract-background_1048-13139.jpg"
+          {
+            imageSrc: "https://img.b2bpic.net/free-photo/portrait-person-autism-day-awareness-collage-style_23-2151355256.jpg",
+            imageAlt: "Acoustic Nights Live concert event"
+          },
+          {
+            imageSrc: "https://img.b2bpic.net/free-photo/happy-girl_23-2147635295.jpg",
+            imageAlt: "Neon Pulse Music Festival event"
+          },
+          {
+            imageSrc: "https://img.b2bpic.net/free-photo/smiley-dj-woman-controlling-atmosphere_23-2148325418.jpg",
+            imageAlt: "Global Sound Arena Tour DJ"
+          },
+          {
+            imageSrc: "https://img.b2bpic.net/free-photo/girl-walking-through-amusement-park_1157-16824.jpg",
+            imageAlt: "Metropolitan Gala & Symphony"
+          },
+          {
+            imageSrc: "https://img.b2bpic.net/free-photo/3d-geometric-abstract-background_1048-13139.jpg",
+            imageAlt: "Redefining the Event Experience hero background"
+          }
         ]}
       />
 
