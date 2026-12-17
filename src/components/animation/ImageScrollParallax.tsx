@@ -16,8 +16,8 @@ type ImageScrollParallaxProps = {
 };
 
 const ImageScrollParallax = ({
-  imageSrc = "https://images.pexels.com/photos/1179863/pexels-photo-1179863.jpeg?auto=compress&cs=tinysrgb&w=1600",
-  imageAlt = "",
+  imageSrc = "https://img.b2bpic.net/free-photo/prism-dispersing-light-concept_23-2148599250.jpg",
+  imageAlt = "Prism dispersing the light concept",
   strength = 0.15,
   className = "",
 }: ImageScrollParallaxProps) => {
