@@ -1,3 +1,4 @@
+import { useState } from "react";
 import HeroBoardFrame from "@/components/sections/hero/HeroBoardFrame";
 import GalleryTiltCards from "@/components/sections/gallery/GalleryTiltCards";
 import PricingTrayPlans from "@/components/sections/pricing/PricingTrayPlans";
@@ -7,13 +8,22 @@ import FaqTrayAccordion from "@/components/sections/faq/FaqTrayAccordion";
 import ContactDarkFormCard from "@/components/sections/contact/ContactDarkFormCard";
 import ScrollToneBackdrop from "@/components/kit/ScrollToneBackdrop";
 import DroppingCardsLoader from "@/components/library/osmo/loaders/DroppingCardsLoader";
+import TicketCheckoutModal from "@/components/modals/TicketCheckoutModal";
 
 export default function HomePage() {
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [selectedEvent, setSelectedEvent] = useState("Soyed Global Concert Pass 2026");
+
+  const handleOpenCheckout = (eventTitle?: string) => {
+    if (eventTitle) {
+      setSelectedEvent(eventTitle);
+    }
+    setIsModalOpen(true);
+  };
+
   return (
     <>
-      <ScrollToneBackdrop
-
-      />
+      <ScrollToneBackdrop />
 
       <DroppingCardsLoader
         images={[
@@ -23,6 +33,13 @@ export default function HomePage() {
           "https://img.b2bpic.net/free-photo/girl-walking-through-amusement-park_1157-16824.jpg",
           "https://img.b2bpic.net/free-photo/3d-geometric-abstract-background_1048-13139.jpg"
         ]}
+      />
+
+      {/* 3D Ticket Checkout Modal */}
+      <TicketCheckoutModal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        eventTitle={selectedEvent}
       />
 
       <div id="home" data-webild-section="HeroBoardFrame" data-webild-section-id="HeroBoardFrame-1" data-section="home">
@@ -35,6 +52,7 @@ export default function HomePage() {
             text: "Explore Events",
             href: "#gallery-tilt-cards"
           }}
+          onOpenCheckout={() => handleOpenCheckout("Soyed Arena Global Live Pass 2026")}
           imageSrc="https://img.b2bpic.net/free-photo/3d-geometric-abstract-background_1048-13139.jpg"
           imageAlt="abstract dark carbon fiber texture"
           introDelay={1.2}
@@ -79,6 +97,7 @@ export default function HomePage() {
           tag="Featured Events"
           title="Curated Experiences and Premier Concerts"
           description="Explore flagship music festivals, intimate acoustic sets, and exclusive arena tours powered by our ticket platform."
+          onSelectEvent={(title) => handleOpenCheckout(title)}
           items={[
             {
               title: "Acoustic Nights Live",
@@ -128,6 +147,7 @@ export default function HomePage() {
           title="Transparent"
           highlight="Access"
           description="Select the model that fits your event requirements."
+          onOpenCheckout={() => handleOpenCheckout("Soyed Platform Ticketing Access")}
           items={[
             {
               name: "Basic",

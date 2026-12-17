@@ -1,8 +1,6 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import GlassSurface from "@/components/library/osmo/effects/GlassSurface";
 import useMenuDialog from "@/components/kit/useMenuDialog";
 
 type NavItem = { name: string; href: string };
@@ -15,124 +13,103 @@ interface NavbarFloatingPillProps {
   menuText?: string;
   closeText?: string;
   introDelay?: number;
+  className?: string;
 }
 
-const spring = { type: "spring", bounce: 0.2, duration: 1 } as const;
-const variantSpring = { type: "spring", bounce: 0, duration: 0.8 } as const;
-
-const NavbarFloatingPill = ({ brand, logoSrc, navItems, cta, menuText = "Menu", closeText = "Close", introDelay = 0 }: NavbarFloatingPillProps) => {
+export default function NavbarFloatingPill({
+  brand,
+  logoSrc,
+  navItems,
+  cta,
+  menuText = "Menu",
+  closeText = "Close",
+  className,
+}: NavbarFloatingPillProps) {
   const [open, setOpen] = useState(false);
-  const reduce = useReducedMotion();
   const panelRef = useRef<HTMLDivElement>(null);
-
   useMenuDialog(open, panelRef, () => setOpen(false));
 
   return (
-    <motion.nav
-      aria-label="Main"
-      initial={reduce ? false : { opacity: 0, y: -80 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ ...spring, delay: introDelay }}
-      className="fixed inset-x-0 top-[0.75rem] z-[60]"
-    >
-      <div className="relative mx-auto w-[var(--container)]">
-        <GlassSurface blur="1em" className="h-auto min-h-[3.5rem] w-full px-[0.5rem] border border-white/20 shadow-xl">
-          <div className="flex h-[3.5rem] w-full items-center justify-between gap-[var(--gap)] pl-[1rem] pr-[0.375rem] lg:pl-[1.25rem] lg:pr-[0.625rem]">
-            <a href="#" aria-label={brand} className="flex min-h-[44px] min-w-0 items-center">
-              {logoSrc ? (
-                <img src={logoSrc} alt={brand} loading="eager" decoding="async" className="h-[2rem] w-auto max-w-[40vw] object-contain" />
-              ) : (
-                <p className="truncate font-[family-name:var(--font-heading)] text-[length:var(--text-body-lg)] leading-none tracking-[var(--heading-tracking)] pb-[0.2em] -mb-[0.2em]">{brand}</p>
-              )}
-            </a>
-
-            <div className="hidden min-w-0 items-center gap-[clamp(1rem,2.6vw,2.5rem)] min-[94.5rem]:flex">
-              {navItems.map((item, i) => (
+    <header className={`fixed left-1/2 top-3.5 z-50 w-[min(41.25rem,100%-2*var(--gutter))] -translate-x-1/2 ${className ?? ""}`}>
+      <div ref={panelRef} className="relative border border-border bg-[color-mix(in_srgb,var(--background)_72%,transparent)] text-foreground backdrop-blur-[14px]">
+        <div className="flex h-[2.875rem] items-center justify-between gap-4 py-[7px] pl-4 pr-[7px]">
+          <a href="#home" className="flex items-center gap-2.5 text-[length:var(--text-body)] font-light tracking-tight">
+            {logoSrc ? (
+              <img src={logoSrc} alt={brand} loading="eager" decoding="async" className="h-[1.25rem] w-auto max-w-[8rem] object-contain" />
+            ) : (
+              <>
+                <svg viewBox="0 0 18 18" aria-hidden="true" className="size-[18px] text-accent-violet">
+                  <g fill="currentColor">
+                    <circle cx="9" cy="2.2" r="1.3" />
+                    <circle cx="15.8" cy="9" r="1.3" />
+                    <circle cx="9" cy="15.8" r="1.3" />
+                    <circle cx="2.2" cy="9" r="1.3" />
+                    <circle cx="13.8" cy="4.2" r=".9" />
+                    <circle cx="13.8" cy="13.8" r=".9" />
+                    <circle cx="4.2" cy="13.8" r=".9" />
+                    <circle cx="4.2" cy="4.2" r=".9" />
+                    <circle cx="9" cy="9" r="1.6" />
+                  </g>
+                </svg>
+                <p className="whitespace-nowrap font-medium text-foreground">{brand}</p>
+              </>
+            )}
+          </a>
+          <nav aria-label="Main" className="hidden items-center gap-[1.25rem] min-[94.5rem]:flex">
+            {navItems.map((item) => (
+              <a
+                key={item.href + item.name}
+                href={item.href}
+                className="whitespace-nowrap font-mono text-[length:var(--text-small)] text-muted-foreground transition-colors duration-300 hover:text-foreground focus-visible:text-foreground focus-visible:outline-none"
+              >
+                {item.name}
+              </a>
+            ))}
+          </nav>
+          <div className="flex h-full items-center gap-1.5">
+            {cta && (
+              <a href={cta.href} className="btn-primary hidden h-full min-h-0 gap-2 px-3.5 text-[length:var(--text-small)] lg:flex">
+                <p>{cta.text}</p>
+                <p aria-hidden="true">·</p>
+              </a>
+            )}
+            <button
+              type="button"
+              aria-label={open ? closeText : menuText}
+              aria-expanded={open}
+              onClick={() => setOpen((v) => !v)}
+              className="relative flex aspect-square h-full items-center justify-center border border-border min-[94.5rem]:hidden cursor-pointer"
+            >
+              <div aria-hidden="true" className={`absolute h-px w-3.5 bg-current transition-transform duration-300 ${open ? "rotate-45" : "-translate-y-[3px]"}`} />
+              <div aria-hidden="true" className={`absolute h-px w-3.5 bg-current transition-transform duration-300 ${open ? "-rotate-45" : "translate-y-[3px]"}`} />
+            </button>
+          </div>
+        </div>
+        <div
+          className={`grid transition-[grid-template-rows] duration-500 ease-[var(--ease-out)] lg:absolute lg:right-[-1px] lg:top-full lg:mt-[7px] lg:w-[22rem] lg:bg-background lg:border lg:border-border min-[94.5rem]:hidden ${open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}
+          inert={!open}
+        >
+          <div className="overflow-hidden">
+            <nav aria-label="Mobile" className="flex flex-col border-t border-border px-4 pb-4 pt-2">
+              {navItems.map((item) => (
                 <a
-                  key={`${i}-${item.name}`}
+                  key={item.href + item.name}
                   href={item.href}
-                  className="whitespace-nowrap text-[length:var(--text-label)] leading-[1.5] opacity-80 transition-opacity duration-300 hover:opacity-100"
+                  onClick={() => setOpen(false)}
+                  className="border-b border-border py-3.5 text-[length:var(--text-h3)] font-light tracking-[-0.03em] hover:text-accent-violet transition-colors"
                 >
                   {item.name}
                 </a>
               ))}
-            </div>
-
-            <div className="flex shrink-0 items-center gap-[0.5rem]">
               {cta && (
-                <a href={cta.href} className="btn-secondary btn-nav btn-sm hidden lg:inline-flex">
-                  {cta.text}
+                <a href={cta.href} onClick={() => setOpen(false)} className="btn-primary mt-4 w-full justify-center">
+                  <p className="btn-label">{cta.text}</p>
                 </a>
               )}
-              <button
-                type="button"
-                onClick={() => setOpen((value) => !value)}
-                aria-expanded={open}
-                aria-label={open ? closeText : menuText}
-                className="relative flex size-[44px] items-center justify-center lg:size-[2.25rem] lg:rounded-[0.75rem] lg:bg-card lg:text-card-foreground min-[94.5rem]:hidden"
-              >
-                <div aria-hidden="true" className="relative h-[8px] w-[18px]">
-                  <motion.div
-                    initial={false}
-                    animate={open ? { top: "50%", y: "-50%", rotate: 45 } : { top: "0%", y: "0%", rotate: 0 }}
-                    transition={variantSpring}
-                    className="absolute left-0 h-[1.5px] w-full rounded-full bg-current"
-                  />
-                  <motion.div
-                    initial={false}
-                    animate={open ? { top: "50%", y: "-50%", rotate: -45 } : { top: "100%", y: "-100%", rotate: 0 }}
-                    transition={variantSpring}
-                    className="absolute left-0 h-[1.5px] w-full rounded-full bg-current"
-                  />
-                </div>
-              </button>
-            </div>
+            </nav>
           </div>
-        </GlassSurface>
-
-        <AnimatePresence initial={false}>
-          {open && (
-            <motion.div
-              key="panel"
-              ref={panelRef}
-              role="dialog"
-              aria-modal="true"
-              aria-label={menuText}
-              data-lenis-prevent
-              initial={{ height: 0, opacity: 0 }}
-              animate={{ height: "auto", opacity: 1 }}
-              exit={{ height: 0, opacity: 0 }}
-              transition={reduce ? { duration: 0 } : variantSpring}
-              className="overflow-hidden lg:absolute lg:right-0 lg:top-full lg:mt-[0.5rem] lg:w-[22rem] lg:rounded-[var(--radius-card)] lg:bg-card lg:text-card-foreground min-[94.5rem]:hidden"
-            >
-              <div className="flex max-h-[calc(100svh-6rem)] flex-col gap-[1.5rem] overflow-y-auto px-[1rem] pb-[1.25rem] pt-[0.5rem] lg:px-[1.25rem] lg:pt-[1rem]">
-                <div className="flex flex-col">
-                  {navItems.map((item, i) => (
-                    <motion.a
-                      key={`${i}-${item.name}`}
-                      href={item.href}
-                      onClick={() => setOpen(false)}
-                      initial={reduce ? false : { opacity: 0, y: 24 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ ...spring, delay: 0.05 + i * 0.05 }}
-                      className="py-[0.4rem] font-[family-name:var(--font-heading)] text-[length:var(--text-h3)] leading-[1.25] tracking-[var(--heading-tracking)] [overflow-wrap:anywhere]"
-                    >
-                      {item.name}
-                    </motion.a>
-                  ))}
-                </div>
-                {cta && (
-                  <a href={cta.href} onClick={() => setOpen(false)} className="btn-primary self-start lg:hidden">
-                    {cta.text}
-                  </a>
-                )}
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+        </div>
       </div>
-    </motion.nav>
+    </header>
   );
-};
-
-export default NavbarFloatingPill;
+}

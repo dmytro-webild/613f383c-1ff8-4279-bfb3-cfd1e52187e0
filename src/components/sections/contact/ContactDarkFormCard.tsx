@@ -1,10 +1,8 @@
-import { useId, useRef } from "react";
-import { AnimatePresence, motion, useInView, useReducedMotion } from "motion/react";
+import { useId, useState, type FormEvent } from "react";
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
-import { useImageReady, usePreloadImages } from "@/components/kit/kitMotion";
-import MakroTitle from "@/components/kit/MakroTitle";
-import { MotionMedia } from "@/components/kit/Media";
+import BlurReveal from "@/components/kit/BlurReveal";
+import Media from "@/components/kit/Media";
 import { useSiteForm } from "@/components/kit/submitForm";
 
 const cn = (...inputs: ClassValue[]) => twMerge(clsx(inputs));
@@ -27,111 +25,78 @@ type ContactDarkFormCardProps = {
   className?: string;
 };
 
-const defaults = { name: "Name", email: "Email", company: "Company", message: "How can we help?" };
-const hints = { name: "Your name", email: "you@email.com", company: "Your company", message: "Tell us a little about what you need." };
-
-const spring = (delay = 0) => ({ type: "spring" as const, bounce: 0.2, duration: 1, delay });
-
-const ImagePanel = ({ src, alt, reduce }: { src: string; alt: string; reduce: boolean | null }) => {
-  const ref = useRef<HTMLDivElement>(null);
-  const inView = useInView(ref, { once: true, margin: "0px 0px -10% 0px" });
-  const ready = useImageReady(ref, inView);
-  const go = inView && ready;
-  return (
-    <motion.div
-      ref={ref}
-      initial={reduce ? false : { opacity: 0, y: 72 }}
-      animate={go ? { opacity: 1, y: 0 } : undefined}
-      transition={spring(0.2)}
-      className="relative aspect-[4/3] min-w-0 overflow-hidden rounded-[var(--radius-card)] lg:aspect-auto"
-    >
-      <MotionMedia
-        src={src}
-        alt={alt}
-        loading="lazy"
-        decoding="async"
-        initial={reduce ? false : { scale: 1.18 }}
-        animate={go ? { scale: 1 } : undefined}
-        transition={{ duration: 1.4, ease: [0.22, 1, 0.36, 1], delay: 0.2 }}
-        className="absolute inset-0 size-full object-cover"
-      />
-    </motion.div>
-  );
-};
+const defaults = { name: "Full Name", email: "Work Email", company: "Organization Name", message: "Event Details & Inquiries" };
+const hints = { name: "e.g. Alex Morgan", email: "alex@eventbrand.com", company: "e.g. Global Music Festival", message: "Describe your upcoming event..." };
 
 const ContactDarkFormCard = ({
-  title,
-  formTitle,
+  title = "Partner With Us Today",
+  formTitle = "Scale Your Event Strategy",
   fields,
   placeholders,
-  submitText = "Send message",
-  successText = "Thank you, we will be in touch soon.",
-  sendingText = "Sending...",
-  errorText = "Not sent, please try again",
+  submitText = "Contact Support",
+  successText = "Thank you! Our ticketing team will reach out shortly.",
+  sendingText = "Sending inquiry...",
+  errorText = "Something went wrong. Please try submitting again.",
   onSubmit,
   imageSrc,
-  imageAlt = "",
+  imageAlt = "Stage spotlights",
   ariaLabel,
   className,
 }: ContactDarkFormCardProps) => {
   const uid = useId();
-  const reduce = useReducedMotion();
-  const sectionRef = useRef<HTMLElement>(null);
-  usePreloadImages(sectionRef);
-  const form = useSiteForm((fields) =>
+  const [invalid, setInvalid] = useState(false);
+  const form = useSiteForm((data) =>
     onSubmit?.({
-      name: fields.name ?? "",
-      email: fields.email ?? "",
-      company: fields.company ?? "",
-      message: fields.message ?? "",
+      name: (data.name ?? "").trim(),
+      email: (data.email ?? "").trim(),
+      company: (data.company ?? "").trim(),
+      message: (data.message ?? "").trim(),
     }),
   );
+
   const labels = { ...defaults, ...fields };
   const holders = { ...hints, ...placeholders };
 
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    const email = String(new FormData(event.currentTarget).get("email") ?? "").trim();
+    const ok = /.+@.+\..+/.test(email);
+    setInvalid(!ok);
+    if (ok) form.onSubmit(event);
+    else event.preventDefault();
+  };
+
   return (
-    <section ref={sectionRef} aria-label={ariaLabel ?? title} className={cn("relative py-[var(--section-space)] text-foreground", className)}>
-      <div className={cn("mx-auto grid w-[var(--container)] grid-cols-1 gap-x-[var(--gap)] gap-y-[clamp(2rem,4vw,3rem)] lg:grid-cols-2", !imageSrc && "lg:gap-x-[clamp(2rem,6vw,6rem)]")}>
-        <div className={cn("@container min-w-0", imageSrc && "lg:col-span-2")}>
-          <MakroTitle
-            text={title}
-            className={cn(
-              "text-[length:min(var(--text-h1)*1.15,11cqw)] leading-[var(--heading-leading)] tracking-[var(--heading-tracking)] [font-family:var(--font-heading)] [font-weight:var(--heading-weight)]",
-              imageSrc ? "max-w-[18ch]" : "max-w-[12ch]",
-            )}
-          />
+    <section id="contact" data-drift="hero" aria-label={ariaLabel ?? title} className={cn("relative py-[var(--section-space)]", className)}>
+      <div className="mx-auto flex w-[var(--container)] flex-col gap-[clamp(1.5rem,3vw,3rem)] border border-border bg-[color-mix(in_srgb,var(--background)_85%,transparent)] p-[1.375rem] backdrop-blur-[14px] lg:p-8">
+        <div className="flex flex-col gap-3">
+          <BlurReveal as="p" className="font-mono text-[length:var(--text-label)] uppercase tracking-[var(--label-tracking)] text-accent-violet">
+            [ Contact & Partnerships ]
+          </BlurReveal>
+          <BlurReveal as="h2" words={title} delay={0.05} className="max-w-[16ch] text-balance text-[length:var(--text-display)] font-light" />
         </div>
-        <motion.div
-          initial={reduce ? false : { opacity: 0, y: 72 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "0px 0px -10% 0px" }}
-          transition={spring(0.1)}
-          className="flex min-w-0 flex-col rounded-[var(--radius-card)] bg-deep p-2 text-deep-foreground"
-        >
-          {formTitle && (
-            <h3 className="px-[clamp(1rem,3vw,2.25rem)] pb-[clamp(1.25rem,2.4vw,2rem)] pt-[clamp(1.25rem,2.6vw,2.25rem)] text-balance text-[length:var(--text-h3)] leading-[1.2] tracking-[-0.03em] [font-family:var(--font-heading)] [font-weight:var(--heading-weight)] [overflow-wrap:anywhere]">
-              {formTitle}
-            </h3>
-          )}
-          <form onSubmit={form.onSubmit} className="flex flex-1 flex-col gap-[clamp(1.5rem,2.6vw,2.25rem)] rounded-[calc(var(--radius-card)-0.5rem)] bg-card px-[clamp(1rem,3vw,2.25rem)] py-[clamp(1.5rem,3vw,2.5rem)] text-card-foreground">
+
+        <div className={cn("grid grid-cols-1 gap-8", imageSrc && "lg:grid-cols-[minmax(0,1fr)_minmax(0,340px)]")}>
+          <BlurReveal as="form" delay={0.1} onSubmit={submit} className="flex flex-col gap-5 border border-border bg-[color-mix(in_srgb,var(--foreground)_3%,transparent)] p-6 lg:p-8">
             {form.honeypot}
-            <div className="grid grid-cols-1 gap-[clamp(1.5rem,2.6vw,2.25rem)] sm:grid-cols-2">
-              <div className="flex min-w-0 flex-col gap-2">
-                <label htmlFor={`${uid}-name`} className="text-[length:var(--text-body)] leading-[1.5] [overflow-wrap:anywhere]">
+            {formTitle && <h3 className="text-[length:var(--text-h3)] font-light text-foreground pb-2 border-b border-border">{formTitle}</h3>}
+
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+              <div className="flex flex-col gap-2">
+                <label htmlFor={`${uid}-name`} className="font-mono text-[length:var(--text-label)] text-muted-foreground uppercase">
                   {labels.name}
                 </label>
                 <input
                   id={`${uid}-name`}
                   name="name"
                   required
-                  autoComplete="name"
                   placeholder={holders.name}
                   disabled={form.sent}
-                  className="w-full min-w-0 border-0 border-b border-border bg-transparent pb-3 pt-1 text-[length:var(--text-body)] text-foreground outline-none transition-colors duration-300 placeholder:text-muted-foreground focus:border-foreground disabled:opacity-60"
+                  className="h-12 border border-border bg-transparent px-4 font-sans text-[length:var(--text-body)] text-foreground placeholder:text-muted-foreground/60 focus:bg-[color-mix(in_srgb,var(--foreground)_5%,transparent)] focus:border-accent-violet outline-none transition-colors"
                 />
               </div>
-              <div className="flex min-w-0 flex-col gap-2">
-                <label htmlFor={`${uid}-email`} className="text-[length:var(--text-body)] leading-[1.5] [overflow-wrap:anywhere]">
+
+              <div className="flex flex-col gap-2">
+                <label htmlFor={`${uid}-email`} className="font-mono text-[length:var(--text-label)] text-muted-foreground uppercase">
                   {labels.email}
                 </label>
                 <input
@@ -139,61 +104,56 @@ const ContactDarkFormCard = ({
                   name="email"
                   type="email"
                   required
-                  autoComplete="email"
                   placeholder={holders.email}
                   disabled={form.sent}
-                  className="w-full min-w-0 border-0 border-b border-border bg-transparent pb-3 pt-1 text-[length:var(--text-body)] text-foreground outline-none transition-colors duration-300 placeholder:text-muted-foreground focus:border-foreground disabled:opacity-60"
+                  className="h-12 border border-border bg-transparent px-4 font-sans text-[length:var(--text-body)] text-foreground placeholder:text-muted-foreground/60 focus:bg-[color-mix(in_srgb,var(--foreground)_5%,transparent)] focus:border-accent-violet outline-none transition-colors"
                 />
               </div>
             </div>
-            <div className="flex min-w-0 flex-col gap-2">
-              <label htmlFor={`${uid}-company`} className="text-[length:var(--text-body)] leading-[1.5] [overflow-wrap:anywhere]">
+
+            <div className="flex flex-col gap-2">
+              <label htmlFor={`${uid}-company`} className="font-mono text-[length:var(--text-label)] text-muted-foreground uppercase">
                 {labels.company}
               </label>
               <input
                 id={`${uid}-company`}
                 name="company"
-                autoComplete="organization"
                 placeholder={holders.company}
                 disabled={form.sent}
-                className="w-full min-w-0 border-0 border-b border-border bg-transparent pb-3 pt-1 text-[length:var(--text-body)] text-foreground outline-none transition-colors duration-300 placeholder:text-muted-foreground focus:border-foreground disabled:opacity-60"
+                className="h-12 border border-border bg-transparent px-4 font-sans text-[length:var(--text-body)] text-foreground placeholder:text-muted-foreground/60 focus:bg-[color-mix(in_srgb,var(--foreground)_5%,transparent)] focus:border-accent-violet outline-none transition-colors"
               />
             </div>
-            <div className="flex min-w-0 flex-col gap-2">
-              <label htmlFor={`${uid}-message`} className="text-[length:var(--text-body)] leading-[1.5] [overflow-wrap:anywhere]">
+
+            <div className="flex flex-col gap-2">
+              <label htmlFor={`${uid}-message`} className="font-mono text-[length:var(--text-label)] text-muted-foreground uppercase">
                 {labels.message}
               </label>
               <textarea
                 id={`${uid}-message`}
                 name="message"
-                required
                 rows={4}
+                required
                 placeholder={holders.message}
                 disabled={form.sent}
-                className="w-full min-w-0 resize-none border-0 border-b border-border bg-transparent pb-3 pt-1 text-[length:var(--text-body)] leading-[1.5] text-foreground outline-none transition-colors duration-300 placeholder:text-muted-foreground focus:border-foreground disabled:opacity-60"
+                className="border border-border bg-transparent p-4 font-sans text-[length:var(--text-body)] text-foreground placeholder:text-muted-foreground/60 focus:bg-[color-mix(in_srgb,var(--foreground)_5%,transparent)] focus:border-accent-violet outline-none transition-colors resize-none"
               />
             </div>
-            <div className="mt-auto flex flex-col gap-3">
-              <button type="submit" disabled={form.sent || form.sending} aria-live="polite" className="btn-primary w-full disabled:cursor-default disabled:opacity-60">
-                {form.sending ? sendingText : form.failed ? errorText : submitText}
-              </button>
-              <AnimatePresence>
-                {form.sent && (
-                  <motion.p
-                    role="status"
-                    initial={reduce ? false : { opacity: 0, y: 12 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={spring()}
-                    className="text-center text-[length:var(--text-body)] leading-[1.5] text-muted-foreground [overflow-wrap:anywhere]"
-                  >
-                    {successText}
-                  </motion.p>
-                )}
-              </AnimatePresence>
+
+            <button type="submit" disabled={form.sent || form.sending} className="btn-primary min-h-[3.25rem] w-full justify-center text-[length:var(--text-body)] font-medium cursor-pointer">
+              {form.sending ? sendingText : submitText}
+            </button>
+
+            <p role="status" className="min-h-5 text-[length:var(--text-small)] font-mono text-accent-violet">
+              {invalid ? errorText : form.sent ? successText : form.failed ? errorText : ""}
+            </p>
+          </BlurReveal>
+
+          {imageSrc && (
+            <div className="relative isolate aspect-[4/5] w-full overflow-hidden border border-border bg-muted self-stretch">
+              <Media src={imageSrc} alt={imageAlt} loading="lazy" decoding="async" className="absolute inset-0 size-full object-cover grayscale brightness-75 contrast-125" />
             </div>
-          </form>
-        </motion.div>
-        {imageSrc && <ImagePanel src={imageSrc} alt={imageAlt} reduce={reduce} />}
+          )}
+        </div>
       </div>
     </section>
   );

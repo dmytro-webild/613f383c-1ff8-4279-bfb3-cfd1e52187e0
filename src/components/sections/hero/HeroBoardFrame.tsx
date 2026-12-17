@@ -1,15 +1,14 @@
 import { useRef } from "react";
 import { motion, useReducedMotion, useScroll, useSpring, useTransform, type MotionValue } from "motion/react";
-import { List } from "lucide-react";
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
-import { MotionMedia } from "@/components/kit/Media";
-import TypewriterText from "@/components/showcase/TypewriterText";
+import BlurReveal from "@/components/kit/BlurReveal";
+import StarButton from "@/components/kit/StarButton";
+import Hero3DTicketCanvas from "@/components/3d/Hero3DTicketCanvas";
 
 const cn = (...inputs: ClassValue[]) => twMerge(clsx(inputs));
 
 type Button = { text: string; href: string };
-
 type Kpi = { label: string; value: string; delta?: string; trend?: number[] };
 
 type HeroBoardFrameProps = {
@@ -24,16 +23,15 @@ type HeroBoardFrameProps = {
   introDelay?: number;
   ariaLabel?: string;
   className?: string;
+  onOpenCheckout?: () => void;
 };
 
-const spring = { type: "spring", bounce: 0.2, duration: 1 } as const;
-const calm = { duration: 1.4, ease: [0.22, 1, 0.36, 1] } as const;
-const BOARD_AT = 0.8;
+const BOARD_AT = 0.5;
 
 const SLOTS = [
-  { place: "left-[-1.5%] top-[10%]", depth: -140 },
-  { place: "right-[-1.5%] top-[34%]", depth: -70 },
-  { place: "left-[14%] bottom-[-5%] hidden sm:block", depth: -200 },
+  { place: "left-[-1%] top-[12%]", depth: -120 },
+  { place: "right-[-1%] top-[30%]", depth: -60 },
+  { place: "left-[12%] bottom-[-4%] hidden sm:block", depth: -180 },
 ];
 
 const Spark = ({ points }: { points: number[] }) => {
@@ -42,40 +40,39 @@ const Spark = ({ points }: { points: number[] }) => {
   const d = points.map((p, i) => `${i ? "L" : "M"}${((i / (points.length - 1)) * 100).toFixed(1)} ${(28 - ((p - min) / span) * 24).toFixed(1)}`).join(" ");
   return (
     <svg viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true" className="h-[1.75rem] w-full overflow-visible">
-      <path d={`${d} L100 30 L0 30 Z`} className="fill-accent/40" />
-      <path d={d} fill="none" strokeWidth={1.5} vectorEffect="non-scaling-stroke" className="stroke-foreground" strokeLinecap="round" strokeLinejoin="round" />
+      <path d={`${d} L100 30 L0 30 Z`} className="fill-accent-violet/20" />
+      <path d={d} fill="none" strokeWidth={1.5} vectorEffect="non-scaling-stroke" className="stroke-accent-orange" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 };
 
-const KpiCard = ({ kpi, index, progress, delay }: { kpi: Kpi; index: number; progress: MotionValue<number>; delay: number }) => {
+const KpiCard = ({ kpi, index, progress }: { kpi: Kpi; index: number; progress: MotionValue<number> }) => {
   const reduce = useReducedMotion();
   const slot = SLOTS[index];
   const y = useTransform(progress, [0, 1], [0, reduce ? 0 : slot.depth]);
+
   return (
     <motion.div style={{ y }} className={cn("absolute z-10 w-[clamp(8.5rem,17vw,13.5rem)]", slot.place)}>
-      <motion.div
-        initial={reduce ? false : { opacity: 0, y: 32, scale: 0.94 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ ...spring, delay }}
-        className="flex flex-col gap-[clamp(0.375rem,0.8vw,0.625rem)] rounded-[var(--radius-image)] bg-card/85 p-[clamp(0.75rem,1.2vw,1.125rem)] text-card-foreground shadow-[0_1.5rem_3rem_-1.25rem_color-mix(in_srgb,var(--deep)_40%,transparent)] ring-1 ring-card/60 backdrop-blur-xl"
+      <BlurReveal
+        delay={0.6 + index * 0.1}
+        className="flex flex-col gap-1.5 border border-border bg-[color-mix(in_srgb,var(--background)_85%,transparent)] p-[1rem] backdrop-blur-[14px]"
       >
-        <p className="text-[length:var(--text-small)] leading-[1.3] text-muted-foreground [overflow-wrap:anywhere]">{kpi.label}</p>
-        <div className="flex flex-wrap items-center gap-x-[0.5rem] gap-y-[0.25rem]">
-          <p className="whitespace-nowrap font-[family-name:var(--font-heading)] text-[length:clamp(1.25rem,2.4vw,2rem)] leading-[1.1] tracking-[var(--heading-tracking)]">{kpi.value}</p>
-          {kpi.delta && <p className="shrink-0 rounded-full bg-accent px-[0.5rem] py-[0.0625rem] text-[length:0.75rem] leading-[1.5] text-accent-foreground">{kpi.delta}</p>}
+        <p className="font-mono text-[length:var(--text-label)] text-muted-foreground uppercase tracking-[0.02em]">{kpi.label}</p>
+        <div className="flex flex-wrap items-baseline gap-2">
+          <p className="text-[length:var(--text-h3)] font-light leading-none tracking-tight text-foreground">{kpi.value}</p>
+          {kpi.delta && <p className="font-mono text-[length:var(--text-label)] text-accent-violet">{kpi.delta}</p>}
         </div>
         {kpi.trend && kpi.trend.length > 1 && <Spark points={kpi.trend} />}
-      </motion.div>
+      </BlurReveal>
     </motion.div>
   );
 };
 
-const HeroBoardFrame = ({
+export default function HeroBoardFrame({
   tag,
   title,
   description,
-  primaryButton,
+  primaryButton = { text: "Explore Events", href: "#gallery-tilt-cards" },
   secondaryButton,
   imageSrc,
   imageAlt = "",
@@ -83,96 +80,73 @@ const HeroBoardFrame = ({
   introDelay = 0,
   ariaLabel,
   className,
-}: HeroBoardFrameProps) => {
+  onOpenCheckout,
+}: HeroBoardFrameProps) {
   const reduce = useReducedMotion();
   const sectionRef = useRef<HTMLElement>(null);
   const { scrollYProgress } = useScroll({ target: sectionRef, offset: ["start start", "end start"] });
   const progress = useSpring(scrollYProgress, { stiffness: 120, damping: 30, mass: 0.6 });
-  const imageY = useTransform(progress, [0, 1], ["0%", reduce ? "0%" : "5%"]);
-
-  const appear = (y: number, delay: number) =>
-    reduce ? {} : { initial: { opacity: 0, y }, animate: { opacity: 1, y: 0 }, transition: { ...spring, delay: delay + introDelay } };
 
   return (
-    <section
-      ref={sectionRef}
-      data-scene
-      aria-label={ariaLabel ?? "Hero"}
-      className={cn("relative isolate overflow-hidden bg-background pb-[var(--section-space)] pt-[clamp(6.5rem,9vw,8.5rem)] text-foreground", className)}
-    >
-      <div className="relative mx-auto flex w-[var(--container)] flex-col items-center text-center">
+    <section ref={sectionRef} data-drift="hero" aria-label={ariaLabel ?? title} className={cn("relative min-h-[42rem] overflow-x-clip pt-24 pb-[var(--section-space)]", className)}>
+      <div className="mx-auto flex w-[var(--container)] flex-col gap-8">
         {tag && (
-          <motion.div {...appear(24, 0)} className="flex max-w-full items-center gap-[0.5rem] rounded-full bg-card px-[0.875rem] py-[0.375rem] text-card-foreground">
-            <List aria-hidden="true" className="size-4 shrink-0 opacity-75" strokeWidth={1.5} />
-            <p className="truncate text-[length:var(--text-label)] leading-[1.5]">{tag}</p>
-          </motion.div>
+          <BlurReveal as="p" delay={introDelay} className="font-mono text-[length:var(--text-label)] uppercase tracking-[var(--label-tracking)] text-accent-violet">
+            [ {tag} ]
+          </BlurReveal>
         )}
 
-        <motion.div {...appear(32, 0.12)} className="mt-[clamp(1.25rem,2.4vw,2rem)] max-w-[16em]">
-          <TypewriterText
-            as="h1"
-            before="Redefining the"
-            words={[title.replace("Redefining the ", ""), "Event Experience", "Live Concert Pass", "Arena Spectacle"]}
-            speed={14}
-            pause={1800}
-            className="text-[length:var(--text-display)] leading-[1.15] tracking-[var(--heading-tracking)]"
-            wordClassName="text-accent"
-          />
-        </motion.div>
+        <div className="flex flex-col gap-6">
+          <BlurReveal as="h1" words={title} delay={introDelay + 0.1} className="max-w-[14ch] text-balance text-[length:var(--text-display)] font-light tracking-[-0.035em] leading-[0.98]" />
+          {description && (
+            <BlurReveal as="p" delay={introDelay + 0.2} className="max-w-[28rem] text-balance text-[length:var(--text-body-lg)] leading-[1.45] text-muted-foreground">
+              {description}
+            </BlurReveal>
+          )}
+        </div>
 
-        {description && (
-          <motion.p {...appear(48, 0.45)} className="mt-[clamp(1rem,2vw,1.5rem)] max-w-[30rem] text-balance text-[length:var(--text-body-lg)] leading-[1.5] text-muted-foreground">
-            {description}
-          </motion.p>
-        )}
+        <div className="relative pt-4">
+          <div aria-hidden="true" className="absolute -left-[50vw] -right-[50vw] top-0 h-px bg-border lg:bg-[linear-gradient(90deg,var(--border)_0_33%,transparent_33%_67%,var(--border)_67%)]" />
+          <div className="flex flex-col gap-6 pt-6 lg:flex-row lg:items-center lg:justify-between">
+            <BlurReveal delay={introDelay + 0.3} className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[length:var(--text-label)] text-muted-foreground">
+              <span className="uppercase text-accent-orange">SOYED TICKETING 2026</span>
+              <span aria-hidden="true">·</span>
+              <span className="uppercase text-muted-foreground">GLOBAL PASS ACCESS</span>
+            </BlurReveal>
 
-        {(primaryButton || secondaryButton) && (
-          <motion.div {...appear(48, 0.6)} className="mt-[clamp(1.75rem,3.4vw,3rem)] flex flex-wrap items-center justify-center gap-x-[1rem] gap-y-[1.25rem]">
-            {primaryButton && (
-              <a href={primaryButton.href} className="btn-primary btn-lg">
-                {primaryButton.text}
-              </a>
-            )}
-            {secondaryButton && (
-              <a href={secondaryButton.href} className="btn-secondary btn-lg bg-card">
-                {secondaryButton.text}
-              </a>
-            )}
-          </motion.div>
-        )}
-      </div>
+            <BlurReveal delay={introDelay + 0.4} className="flex flex-col gap-2.5 sm:flex-row">
+              {onOpenCheckout ? (
+                <StarButton text="3D Ticket Checkout" href="#" onClick={onOpenCheckout} className="w-full sm:w-auto" />
+              ) : (
+                <StarButton text={primaryButton.text} href={primaryButton.href} className="w-full sm:w-auto" />
+              )}
+              {secondaryButton && (
+                <a href={secondaryButton.href} className="btn-secondary">
+                  <p className="btn-label">{secondaryButton.text}</p>
+                </a>
+              )}
+            </BlurReveal>
+          </div>
+        </div>
 
-      <div className="relative mx-auto mt-[clamp(3rem,6vw,5.5rem)] w-[var(--container)]">
-        <motion.div
-          data-hero-board
-          initial={reduce ? false : { opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.01, delay: introDelay + BOARD_AT }}
-          className="rounded-[var(--radius-card)] bg-card p-[clamp(0.375rem,1vw,0.75rem)]"
-        >
+        {/* 3D Ticket Interactive Board */}
+        <div className="relative mt-6">
           <motion.div
-            initial={reduce ? false : { opacity: 0, clipPath: "inset(6% 6% 6% 6% round 16px)" }}
-            animate={{ opacity: 1, clipPath: "inset(0% 0% 0% 0% round 16px)" }}
-            transition={{ ...calm, delay: introDelay + BOARD_AT }}
-            className="aspect-[4/3] overflow-hidden rounded-[var(--radius-image)] sm:aspect-[16/10] lg:aspect-[16/9]"
+            initial={reduce ? false : { opacity: 0, y: 30 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8, delay: introDelay + BOARD_AT }}
+            className="border border-border bg-[color-mix(in_srgb,var(--background)_85%,transparent)] p-2 backdrop-blur-[14px] lg:p-4"
           >
-            <MotionMedia
-              src={imageSrc}
-              alt={imageAlt}
-              loading="eager"
-              decoding="async"
-              fetchPriority="high"
-              style={{ y: imageY, scale: 1.12 }}
-              className="size-full object-cover"
-            />
+            <div className="relative aspect-[4/3] w-full overflow-hidden bg-muted sm:aspect-[16/10] lg:aspect-[16/9]">
+              <img src={imageSrc} alt={imageAlt} className="sr-only" aria-hidden="true" />
+              <Hero3DTicketCanvas className="size-full" onOpenCheckout={onOpenCheckout} />
+            </div>
           </motion.div>
-        </motion.div>
-        {kpis.slice(0, 3).map((kpi, i) => (
-          <KpiCard key={`${i}-${kpi.label}`} kpi={kpi} index={i} progress={progress} delay={introDelay + BOARD_AT + 0.4 + i * 0.12} />
-        ))}
+          {kpis.slice(0, 3).map((kpi, i) => (
+            <KpiCard key={`${i}-${kpi.label}`} kpi={kpi} index={i} progress={progress} />
+          ))}
+        </div>
       </div>
     </section>
   );
-};
-
-export default HeroBoardFrame;
+}
